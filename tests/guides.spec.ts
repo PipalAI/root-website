@@ -53,6 +53,21 @@ test('all internal links resolve, headings match the contents and guides fit the
   expect(failures).toEqual([])
 })
 
+test('guide prose keeps word breaks around inline links and code', async ({ page }) => {
+  const inline = '[data-guide] :is(p, aside, dd, li, td) > :is(a, code, em, strong, kbd)'
+  for (const { href } of resources) {
+    await page.goto(href)
+    const joined = await page.locator(inline).evaluateAll(elements => {
+      const text = (node: Node | null) => node?.nodeType === Node.TEXT_NODE ? node.textContent ?? '' : ''
+      return elements.filter(el =>
+        /[\p{L}\p{N}]$/u.test(text(el.previousSibling)) ||
+        /^[\p{L}\p{N}]/u.test(text(el.nextSibling))
+      ).map(el => el.textContent)
+    })
+    expect(joined, href).toEqual([])
+  }
+})
+
 test('keyboard search finds a session command, follows the result and handles no matches', async ({ page }) => {
   await page.goto('/')
   await page.keyboard.press('/')
