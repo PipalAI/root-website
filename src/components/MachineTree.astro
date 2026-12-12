@@ -1,0 +1,128 @@
+---
+import { trunk, rootLines } from '../lib/logo'
+import { leaves } from '../lib/leaves'
+import { growRoots, type Point } from '../lib/roots'
+import Server from './Server.astro'
+
+// All positions are relative to the bottom of the server. Root growth
+// happens once at build time, in the same coordinates as the callouts.
+const spread = 835
+const depth = 231
+const soil = (p: Point) => ({ x: (p.x - 40) * 4.3, y: (p.y - 66.4) * 3 - 4 })
+const { roots } = growRoots({
+  seed: 19, foot: soil(rootLines.foot),
+  seeds: [rootLines.left.map(soil), rootLines.tap.map(soil), rootLines.right.map(soil)],
+  box: { left: -spread, right: spread, top: 5, bottom: depth },
+  inside: (x, y) => y > 10 && y < depth * (1 - (x / spread) ** 2) ** .8,
+  density: (x, y) => 1 - .55 * Math.min(1, Math.hypot(x / spread, y / depth)),
+  spacing: 17, reach: 110, arrive: 7, step: 6, momentum: .82,
+  gravity: .05, tipWidth: 1.4, maxWidth: 8
+})
+const anchor = roots.flatMap(root => root.line).sort((a,b) =>
+  Math.hypot(a.x + 540, a.y - 116) - Math.hypot(b.x + 540, b.y - 116))[0]
+---
+<figure class="ground" id="diagram">
+  <svg class="soil" width="100%" height="100%" aria-hidden="true">
+    <defs>
+      <pattern id="soil-grain" patternUnits="userSpaceOnUse" width="167" height="83">
+        <g fill="none" stroke="var(--tree-wood)" stroke-linecap="round">
+          <path stroke-width="1.3" d="M4 13h.4m12 22h.8m6 36h.2m12-54h.4m13 28h.3m10 20h.4m11-59h.5m3 33h.6m12 18h.3m12-34h.5m7 50h.2m17-43h.5m11 32h.3m9-51h.5m9 35h.3m9 27h.5" />
+          <path stroke-width=".8" d="M5 57h1.2m9-49 2.4-.5m11 41h1.2m9 28 .9-.4m17-48h1.5m17 36 1.6-.3m13-53h.9m17 28 1.2-.4m12 20 1.8.2m13-46h.9m12 34 1.6-.4m9 25h1.4" />
+        </g>
+      </pattern>
+    </defs>
+    <rect width="100%" height="100%" fill="var(--soil)" />
+    <rect width="100%" height="100%" fill="url(#soil-grain)" opacity=".42" />
+    <line x2="100%" y1=".5" y2=".5" stroke="var(--tree-wood)" opacity=".64" />
+  </svg>
+  <div class="wrap">
+    <div class="origin">
+      <svg class="tree" width="1700" height="720" viewBox="-850 -470 1700 720" aria-hidden="true">
+        <defs>
+          <clipPath id="grow"><circle class="spread" r="870"/></clipPath>
+          <clipPath id="lid"><rect x="0" y="0" width="80" height="66.6" /></clipPath>
+        </defs>
+        <path class="wood" clip-path="url(#grow)" d={roots.map(r => r.d).join('')} />
+        <Server />
+        <g transform="translate(0 -81) scale(4.65) translate(-40 -66.4)">
+          <path class="wood" clip-path="url(#lid)" d={trunk} />
+          {leaves.map(({name, blade, joint, rib, veins}) => (
+            <g class={`blade ${name}`} style={`transform-origin:${joint.x}px ${joint.y}px`}>
+              <path d={blade} />
+              <path class="rib" d={rib} />
+              <path class="veins" d={veins} />
+            </g>
+          ))}
+        </g>
+        <g class="leaders">
+          <path d={`M109 -298l69-52h132M141 -54l54-48h115M${anchor.x} ${anchor.y}L-605 175H-837`} />
+          <circle cx="109" cy="-298" r="3" />
+          <circle cx="141" cy="-54" r="3" />
+          <circle cx={anchor.x} cy={anchor.y} r="3" />
+        </g>
+      </svg>
+      <div class="labels">
+        <a class="label leaves" href="/daily-use/"><b>Workspace</b>Tools and sessions</a>
+        <a class="label chassis" href="/platform/"><b>Server</b>Ubuntu 26.04 LTS</a>
+        <a class="label root" href="/architecture/"><b>Pipal Root</b>One static Go binary</a>
+        <span class="visually-hidden">A peepal tree grows from a server. Its roots spread out beneath the machine.</span>
+      </div>
+    </div>
+  </div>
+  <figcaption class="wrap key">
+    <a href="/daily-use/"><b>Workspace</b> Tools and sessions</a>
+    <a href="/platform/"><b>Server</b> Ubuntu 26.04 LTS</a>
+    <a href="/architecture/"><b>Pipal Root</b> One static Go binary</a>
+  </figcaption>
+</figure>
+<style>
+  .ground { --depth: calc(var(--scale) * 249px); min-height: var(--depth); position: relative; }
+  .key { display: none; }
+  .soil { height: var(--depth); position: absolute; inset: 0; mask-image: linear-gradient(black 0%, transparent 100%); }
+  .origin {
+    position: relative;
+    width: 0;
+    height: 0;
+    left: 73%;
+    transform: scale(var(--scale));
+    transform-origin: 0 0;
+  }
+  .tree { position: absolute; left: -850px; top: -470px; pointer-events: none; }
+  .wood { fill: var(--tree-wood); }
+  .blade { fill: var(--tree-leaf); --vein: var(--tree-wood); --sway: -1.8deg; --period: 7s; }
+  .crown { fill: var(--tree-wood); --vein: var(--tree-leaf); --sway: 1deg; --period: 7.5s; }
+  .right { --period: 8.4s; --sway: 1.75deg; }
+  .rib { fill: var(--vein); opacity: .78; }
+  .veins { fill: none; stroke: var(--vein); stroke-width: .19; stroke-linecap: round; opacity: .67; }
+  .leaders { fill: var(--green); }
+  .leaders path { stroke: var(--green); fill: none; stroke-width: .9; opacity: .62; }
+  .leaders circle { stroke: var(--paper); stroke-width: 1.1; }
+  .label { position: absolute; display: grid; width: max-content; gap: 3px; font: 400 14px/1.45 var(--reading); color: var(--body); }
+  .label:hover b { text-decoration: underline; text-underline-offset: .3em; }
+  b { color: var(--green); font: 650 12px/1.4 var(--sans); text-transform: uppercase; letter-spacing: .14em; }
+  .leaves { left: 178px; bottom: 357px; }
+  .chassis { left: 195px; bottom: 109px; }
+  .root { left: -837px; bottom: -167px; }
+  @media (max-width: 78rem) {
+    .leaders, .label { display: none; }
+    .key { padding-top: var(--depth); display: flex; justify-content: space-between; gap: .25rem 1rem; }
+    .key a { display: flex; align-items: baseline; gap: .5rem; color: var(--body); font-size: .89rem; padding-block: .55rem; }
+    .key a:hover { text-decoration: underline; }
+    .origin { left: 76%; }
+  }
+  @media (max-width: 56rem) {
+    .key { flex-direction: column; }
+    .key a { border-top: 1px solid var(--rule); justify-content: space-between; }
+  }
+  @media (max-width: 48rem) {
+    .origin { left: 50%; }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .spread { animation: grow 1.75s cubic-bezier(.23,.68,.38,1) both; }
+    .blade { animation: sway var(--period) ease-in-out infinite; }
+    .label, .leaders { animation: appear .45s ease-out .6s backwards; }
+    @keyframes grow { from { r: 12px; } }
+    @keyframes sway { 25% { rotate: var(--sway); } 75% { rotate: calc(-1 * var(--sway)); } }
+    @keyframes appear { from { opacity: 0; } }
+  }
+</style>

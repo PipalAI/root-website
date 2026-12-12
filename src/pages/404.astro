@@ -1,0 +1,20 @@
+---
+import Base from '../layouts/Base.astro'
+import Icon from '../components/Icon.astro'
+---
+<Base title="Page not found · Pipal Root" description="Return to the Pipal Root website or open the installation guide." noindex>
+  <div class="wrap section">
+    <p class="eyebrow">Error 404</p>
+    <h1>Page <em>not found.</em></h1>
+    <p>This address doesn’t match a page on the Pipal Root site.</p>
+    <div class="actions">
+      <a class="button primary" href="/"><Icon name="back" size={17} /> Go home</a>
+      <a class="button" href="/get-started/">Get started <Icon name="arrow" size={17} /></a>
+    </div>
+  </div>
+</Base>
+<style>
+  h1 { font-size: clamp(3rem, 6vw, 5.5rem); }
+  p:not(.eyebrow) { margin-top: 1.5rem; font: 400 1.12rem/1.6 var(--reading); }
+  .actions { display: flex; gap: .85rem; flex-wrap: wrap; margin-top: 2rem; }
+</style>

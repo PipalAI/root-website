@@ -1,0 +1,74 @@
+---
+import MachineTree from './MachineTree.astro'
+import Icon from './Icon.astro'
+import { version, repo } from '../data/site'
+---
+<section class="hero" aria-labelledby="hero-heading">
+  <div class="wrap">
+    <div class="opening">
+      <p class="eyebrow">Open-source server setup</p>
+      <h1 id="hero-heading">Your machine.<br /><em>Always on.</em></h1>
+      <p class="lede">Pipal Root turns a fresh Ubuntu 26.04 server into your personal development machine. Review the setup before you apply it. Connect from any laptop over SSH.</p>
+      <div class="actions">
+        <a class="button primary" href="/get-started/">Get started <Icon name="arrow" size={19} /></a>
+        <a class="button" href="/docs/"><Icon name="book" size={19} /> Read the docs</a>
+      </div>
+      <p class="specs">
+        <a href="/platform/#evidence"><span class="dot"></span>v{version} <span>Pre-release</span></a>
+        <a href={repo + '/blob/main/LICENSE'}><Icon name="scale" size={16} />MIT license</a>
+      </p>
+    </div>
+  </div>
+  <MachineTree />
+</section>
+<style>
+  .hero { --scale: 1; overflow: clip; }
+  .opening { position: relative; z-index: 1; width: 55%; padding-block: clamp(3rem,4vw,4rem) 2.6rem; }
+  h1 {
+    font-size: clamp(3rem, 6.8vw, 6.25rem);
+    line-height: 1.01;
+    font-weight: 440;
+    letter-spacing: -.025em; word-spacing: .04em;
+    margin-left: -.035em;
+    white-space: nowrap;
+  }
+  .lede {
+    margin-block: 1.3rem 1.6rem;
+    font: 400 clamp(1.075rem,1.4vw,1.25rem)/1.57 var(--reading);
+    letter-spacing: -.016em;
+    max-width: 33.7rem;
+  }
+  .actions, .specs, .specs a { display: flex; align-items: center; }
+  .actions { gap: .85rem; flex-wrap: wrap; }
+  .actions a:last-child { background: var(--surface); }
+  .specs { margin-top: 1.28rem; color: var(--muted); font: 470 .84rem/1.5 var(--sans); }
+  .specs a { gap: .45rem; }
+  .specs a:first-child { font: 490 .82rem/1.5 var(--mono); }
+  .specs a:first-child span:last-child { font: 460 .84rem var(--sans); margin-left: .15rem; }
+  .specs a + a::before { content: ''; width: 1px; height: .95rem; background: var(--edge); margin-inline: 1.05rem .6rem; }
+  .dot { width: .46rem; height: .46rem; border-radius: 100%; background: var(--led); }
+  @media (max-width: 85rem) { .hero { --scale: .93; } }
+  @media (max-width: 78rem) { .hero { --scale: 1; } }
+  @media (max-width: 65rem) { .hero { --scale: .92; } }
+  @media (max-width: 56rem) {
+    .hero { --scale: .86; }
+    .opening { padding-block: 3rem; }
+    .actions .button { font-size: .925rem; padding-inline: 1rem; }
+  }
+  @media (max-width: 48rem) {
+    .hero { --scale: .64; }
+    .opening { width: 100%; padding-block: 2.75rem calc(var(--scale) * 374px + 2rem); }
+    h1 { font-size: min(13.65vw, 5rem); }
+    .lede { margin-block: 1.2rem 1.4rem; max-width: 34rem; font-size: 1.05rem; }
+    .specs { margin-top: 1rem; }
+  }
+  @media (max-width: 26rem) {
+    .hero { --scale: .57; }
+    .actions { gap: .6rem; }
+    .actions .button { padding-inline: .85rem; font-size: .875rem; gap: .45rem; }
+  }
+  @media (max-width: 22rem) {
+    .actions .button { padding-inline: .6rem; font-size: .8125rem; }
+    .specs a:first-child span:last-child { display: none; }
+  }
+</style>

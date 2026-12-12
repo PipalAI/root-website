@@ -1,0 +1,79 @@
+---
+import Icon from './Icon.astro'
+import Handbook from './Handbook.astro'
+---
+<section class="tinted" id="questions" aria-labelledby="questions-title">
+  <div class="wrap section">
+    <p class="eyebrow">Before you install</p>
+    <h2 id="questions-title">Is Root a <em>good fit?</em></h2>
+    <div class="answers">
+      <div>
+        <h3>What should I rent?</h3>
+        <p>For one developer working in the terminal, start with 2 vCPUs, 4 GB of memory and 40–80 GB of disk. For containers, agents and databases, budget 4 vCPUs, 8–16 GB of memory and 80–160 GB of disk.</p>
+        <p>Choose a fresh Ubuntu Server 26.04 LTS image on amd64 and a provider with a recovery console. Arm64 support is experimental.</p>
+        <a class="text-link" href="/platform/#sizing">Compare server sizes <Icon name="arrow" size={16} /></a>
+      </div>
+      <div>
+        <h3>What stays on my laptop?</h3>
+        <p>Keep your private SSH key and your browser on the laptop. Clone the repository on the server, where the editor and build tools run alongside the code.</p>
+        <p>For a web project, bind the app to the server’s loopback address. An SSH tunnel lets you open the site at <code>localhost</code> on your laptop without opening a public web port.</p>
+        <a class="text-link" href="/daily-use/#preview">Try a private preview <Icon name="arrow" size={16} /></a>
+      </div>
+      <div>
+        <h3>Do I need an AI subscription?</h3>
+        <p>No. You can use Git, Neovim and a persistent terminal with just your server and SSH. Root works independently of Pipal and sends no telemetry.</p>
+        <p>The starter configuration includes Codex CLI. Switch it off to skip installation, or sign in separately as the developer. Any agent you run can access that account’s projects and credentials.</p>
+        <a class="text-link" href="/security/#accounts">Understand the two accounts <Icon name="arrow" size={16} /></a>
+      </div>
+      <div>
+        <h3>What if setup stops halfway?</h3>
+        <p>Reconnect and run <code>pipal-root plan</code>. Root inspects the machine again. Changes already made stay in place, and you can review the remaining work before retrying.</p>
+        <p>There’s no automatic rollback. Keep backups outside the server, test your restore process and leave a working root session open while you check new logins.</p>
+        <a class="text-link" href="/recovery/#interrupted">Recover an interrupted install <Icon name="arrow" size={16} /></a>
+      </div>
+    </div>
+  </div>
+</section>
+<section class="wrap handbook section" aria-labelledby="handbook-title">
+  <div class="art"><Handbook /></div>
+  <div>
+    <p class="eyebrow">Documentation</p>
+    <h2 id="handbook-title">The Root <em>handbook.</em></h2>
+    <p class="intro">Eight guides for installing, using and extending your machine. Start with the task in front of you.</p>
+    <div class="links">
+      <a href="/reference/#doctor">Read a health report <Icon name="arrow" size={16} /></a>
+      <a href="/daily-use/#containers">Set up rootless Docker <Icon name="arrow" size={16} /></a>
+      <a href="/architecture/#fd-link">Follow a change in Go <Icon name="arrow" size={16} /></a>
+      <a href="/extend/#example">Add PostgreSQL and Redis <Icon name="arrow" size={16} /></a>
+    </div>
+    <a class="text-link" href="/docs/">Browse all guides <Icon name="arrow" size={16} /></a>
+  </div>
+</section>
+<style>
+  .answers { margin-top: 2.75rem; display: grid; grid-template-columns: 1fr 1fr; gap: 2.25rem 8%; }
+  .answers > div { border-top: 1px solid var(--edge); padding-top: 1.8rem; display: flex; flex-direction: column; align-items: start; }
+  h3 { line-height: 1.25; font-size: clamp(1.5rem,2.3vw,1.9rem); margin-bottom: 1rem; }
+  .answers p { margin-bottom: .9rem; }
+  .text-link { margin-top: auto; font-size: .945rem; padding-top: .4rem; }
+  .handbook { border-bottom: 1px solid var(--edge); display: grid; grid-template-columns: .72fr 1.28fr; gap: 9%; align-items: center; }
+  .art { width: 100%; max-width: 23rem; justify-self: center; }
+  .intro { font: 400 1.1rem/1.65 var(--reading); margin: 1.25rem 0 1.6rem; max-width: 33rem; }
+  .links { display: grid; grid-template-columns: repeat(2,1fr); gap: 0 2rem; margin-bottom: 1.25rem; }
+  .links a { display: flex; align-items: center; gap: .6rem; justify-content: space-between; border-top: 1px solid var(--rule); padding-block: 1rem; color: var(--green); font-weight: 530; font-size: .94rem; }
+  .links a:hover { text-decoration: underline; text-underline-offset: .25em; }
+  @media(max-width: 65rem) {
+    .handbook { gap: 5%; grid-template-columns: 1fr 2fr; }
+    .links { column-gap: 1rem; }
+  }
+  @media(max-width: 50rem) {
+    .handbook { display: block; }
+    .art { width: min(13rem, 60%); margin: 0 auto 2rem; }
+    .intro { font-size: 1rem; }
+    .answers { grid-template-columns: 1fr; margin-top: 2rem; gap: 1.65rem; }
+    .answers > div { padding-top: 1.5rem; }
+    .answers p { font-size: .96rem; }
+  }
+  @media(max-width: 38rem) {
+    .links { display: block; }
+  }
+</style>

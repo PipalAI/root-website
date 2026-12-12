@@ -1,0 +1,289 @@
+---
+import Guide from '../layouts/Guide.astro'
+import Snippet from '../components/Snippet.astro'
+import { docs } from '../data/site'
+
+const sections = [
+  { id: 'checks', title: 'Routine checks' },
+  { id: 'access', title: 'Verify SSH and firewall' },
+  { id: 'interrupted', title: 'Resume an interrupted apply' },
+  { id: 'diagnosis', title: 'Diagnose a refusal' },
+  { id: 'reboot', title: 'Plan a reboot' },
+  { id: 'backups', title: 'Back up and restore' },
+  { id: 'versions', title: 'Change versions' },
+]
+---
+<Guide
+  title="Operations and recovery"
+  description="Check a running server, recover from a dropped connection during setup and rehearse a restore before you need one."
+  category="Operator guide"
+  sections={sections}
+  next={{ href: '/architecture/', title: 'Inside the engine' }}
+>
+  <section>
+    <h2 id="checks">Routine checks</h2>
+    <p>
+      Pipal Root inspects the machine when you run a command. Use a root SSH
+      session for the full set of checks. Doctor needs root access to inspect
+      the root SSH policy and the developer’s effective sudo permissions.
+    </p>
+    <Snippet copyLabel="Copy host inspection commands" label="Server · root" code={`pipal-root status --exit-code
+pipal-root doctor
+systemctl --failed`} />
+    <h3>Does the machine match the configuration?</h3>
+    <p>
+      Read the message beside each <a href="/reference/#status">status</a> entry.
+      With <code>--exit-code</code>, the command returns <code>10</code> if there’s
+      work to do or a script needs attention. Plain <code>status</code> returns
+      <code>0</code> whenever inspection succeeds.
+    </p>
+    <dl>
+      <dt><code>present</code></dt>
+      <dd>Apply will skip this item. It may already match, or Pipal Root may have preserved an existing installation or left a manual step to you.</dd>
+      <dt><code>pending</code></dt>
+      <dd>Review the proposed change with <code>pipal-root plan</code>. Check its effects on access and existing data before approving it.</dd>
+      <dt><code>attention</code></dt>
+      <dd>A script check may be unavailable or unhealthy, or the last attempt may have failed or stopped early. Investigate before repeating the operation. A successful <a href="/reference/#run">named run</a> clears the earlier failed attempt.</dd>
+    </dl>
+    <h3>Is the host healthy?</h3>
+    <p>
+      <a href="/reference/#doctor">Doctor</a> checks eleven aspects of a supported host.
+      A failed finding returns <code>1</code>. Read warnings and unknown results even
+      when it returns <code>0</code>. Check the failed systemd units separately to
+      identify any services that need repair.
+    </p>
+    <ul>
+      <li><strong>Storage.</strong> Doctor looks for at least 1 GiB free on both <code>/</code> and <code>/var</code>. Allow more room for builds, logs and container images.</li>
+      <li><strong>Memory.</strong> Below 512 MiB of available memory, doctor warns you. Check the load while your usual projects and agents are running.</li>
+      <li><strong>Updates.</strong> Doctor checks how unattended security upgrades are configured. Check pending updates yourself and schedule maintenance when a reboot is required.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2 id="access">Verify SSH and firewall</h2>
+    <aside>
+      <strong>Keep a way back in.</strong> Leave the current root session open.
+      Confirm that your provider’s console or rescue environment is available
+      before changing SSH settings or firewall rules.
+    </aside>
+    <p>
+      After setup, test both accounts from a second terminal. Use your actual IP,
+      username and key path in place of the examples. Add <code>-p</code> with
+      your port if SSH uses a custom port. Test each account with its intended key.
+    </p>
+    <Snippet copyLabel="Copy SSH login checks" label="Your computer" code={`ssh -o IdentitiesOnly=yes -i KEY dev@203.0.113.10 id -un
+ssh -o IdentitiesOnly=yes -i KEY root@203.0.113.10 id -un`} />
+    <p>
+      Expect <code>dev</code> and <code>root</code> respectively. If the developer
+      login fails, inspect the effective key source for that user and connection.
+      Pipal Root can copy eligible public keys when it creates the account.
+      Subsequent applies leave that account’s keys alone.
+    </p>
+    <p>
+      If a key is missing, follow the
+      <a href={docs('operations.md#verify-developer-ssh-access')}>manual enrolment steps</a>.
+      Add only the intended public key to the confirmed source. Keep existing
+      entries and restrictions intact. Retry the second login before closing root.
+    </p>
+    <h3>Inspect the effective policy</h3>
+    <p>
+      For a server using the SSH and firewall switches, validate the SSH configuration,
+      inspect the root policy and check active UFW rules.
+    </p>
+    <Snippet copyLabel="Copy SSH and firewall checks" label="Server · root" code={`sshd -t
+sshd -T -C user=root | grep -E '^(port|permitrootlogin|pubkeyauthentication|passwordauthentication|kbdinteractiveauthentication|x11forwarding) '
+ufw status verbose`} />
+    <p>
+      Check for public-key access, <code>PermitRootLogin prohibit-password</code>
+      and disabled password authentication, keyboard-interactive authentication and
+      X11 forwarding. If you have conditional SSH rules, check the actual client
+      address and host context too. An earlier setting may take precedence over the
+      Pipal Root drop-in.
+    </p>
+    <p>
+      On a fresh setup, expect UFW to deny incoming traffic by default and allow
+      the detected SSH TCP ports. An already active firewall keeps its rules.
+      Test a fresh login over each network path you rely on, including IPv6 where
+      applicable. Verify private services from outside the host as well.
+    </p>
+    <p>
+      If the policy locks out new sessions, use the open root session or provider
+      console. Check which file changed before following the undo instructions
+      printed in the plan. Review the <a href="/security/">security guide</a>
+      before retrying. If you enabled <a href={docs('baseline.md#tailscale')}>Tailscale</a>,
+      enrol the host separately and retain a working SSH recovery path.
+    </p>
+  </section>
+
+  <section>
+    <h2 id="interrupted">Resume an interrupted apply</h2>
+    <p>
+      If SSH drops during setup, a command may still be running on the server.
+      Reconnect as root. Check for an active apply or package operation and let
+      it finish before attempting repairs.
+    </p>
+    <Snippet copyLabel="Copy interrupted setup checks" label="Server · root" code={`ls -t /var/lib/pipal-root/logs
+pipal-root doctor
+dpkg --audit`} />
+    <p>
+      Open the latest log to see which commands ran. Pipal Root records the command
+      arguments in UTC-named files and prints errors to the terminal. The log alone
+      can’t tell you whether the last command succeeded. Keep any terminal output
+      that helps explain the failure.
+    </p>
+    <aside>
+      <strong>Leave the lock file in place.</strong> The empty file at
+      <code>/var/lib/pipal-root/lock</code> is normal. The running apply or named
+      operation releases its lock on exit. Deleting the file can let two writers
+      run at once.
+    </aside>
+    <p>
+      Resolve any package issues reported by doctor or <code>dpkg --audit</code>.
+      Run a fresh plan and compare the pending work with what you expected.
+    </p>
+    <Snippet copyLabel="Copy plan command" label="Server · root" code="pipal-root plan" />
+    <p>
+      Once the plan looks right, apply it interactively and check the result.
+      Apply inspects the host again and skips completed items.
+    </p>
+    <Snippet copyLabel="Copy apply and status commands" label="Server · root" code={`pipal-root apply
+pipal-root status --exit-code`} />
+    <h3>What a dropped connection looked like</h3>
+    <p>
+      In the <a href={docs('results/integration.md#provider-server-rootless-docker-and-tailscale')}>Docker provider test</a>,
+      the SSH client stopped three seconds into the package install. Apt kept
+      running and installed all eight packages. The next status showed one pending
+      item, the file that keeps the developer’s services running after logout.
+      A second apply created it.
+    </p>
+    <h3>When a retry needs help</h3>
+    <ul>
+      <li><strong>Partial editor setup.</strong> Even an incomplete <code>~/.config/nvim</code> counts as present. As the developer, inspect it and move it aside if you want apply to seed the starter again.</li>
+      <li><strong>Account created without keys.</strong> Add the intended public key by hand and <a href="#access">verify a second login</a>. Reapplying won’t reseed the account.</li>
+      <li><strong>File written, follow-up failed.</strong> A file can be in place while its service still uses the old settings. Fix the cause and run the remaining commands reported by apply as root in the order shown.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2 id="diagnosis">Diagnose a refusal</h2>
+    <p>
+      Start with the command and its message. Several different failures share
+      exit code <code>1</code>. These are common cases during setup.
+    </p>
+    <table>
+      <thead>
+        <tr><th scope="col">Exit</th><th scope="col">Symptom</th><th scope="col">Next step</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>2</td><td>Unreadable configuration or invalid key</td><td>Create the starter with <code>pipal-root init</code> if absent, or pass the correct <code>--config</code> path. Fix all listed keys together.</td></tr>
+        <tr><td>3</td><td>Unsupported platform</td><td>Check for Ubuntu Server 26.04 LTS on amd64 with systemd as PID 1. Arm64 requires explicit experimental opt-in.</td></tr>
+        <tr><td>4</td><td>Another command holds the lock</td><td>Wait for the active apply or named run to finish, then retry.</td></tr>
+        <tr><td>1</td><td>Root session or installed executable required</td><td>Use a root SSH login and the executable installed by <code>install.sh</code>. Check <a href="/get-started/">installation</a> if running from a checkout.</td></tr>
+        <tr><td>1</td><td>Untrusted configuration</td><td>Inspect the named path and its parents. The configuration path needs root ownership and must prevent group and world writes.</td></tr>
+        <tr><td>1</td><td>Proposed home occupied</td><td>Inspect the existing files before making changes. Choose another account name or preserve the directory elsewhere.</td></tr>
+        <tr><td>1</td><td>Apt or dpkg failed</td><td>Read Apt’s <code>E:</code> lines. Check sources, connectivity, package locks and the output of <code>dpkg --audit</code> before retrying.</td></tr>
+      </tbody>
+    </table>
+    <p>
+      A named script can also return its own exit code. See the
+      <a href="/reference/#exit-codes">command reference</a> and the
+      <a href={docs('operations.md#when-a-command-stops')}>full failure table</a>
+      for other cases.
+    </p>
+  </section>
+
+  <section>
+    <h2 id="reboot">Plan a reboot</h2>
+    <p>
+      Schedule a maintenance window, save open work and check your backup before
+      rebooting. A <a href="/daily-use/#sessions">persistent terminal</a> survives
+      a disconnected client. The server shuts down its processes on reboot.
+      Make sure services you rely on can start again.
+    </p>
+    <p>
+      After the host comes back, test fresh SSH connections and firewall rules
+      again. Check the service state and, if tuning is enabled, inspect swap and
+      the live swappiness value.
+    </p>
+    <Snippet copyLabel="Copy checks after reboot" label="Server · root" code={`pipal-root status --exit-code
+pipal-root doctor
+systemctl --failed
+swapon --show
+sysctl vm.swappiness`} />
+    <p>
+      Tuning creates 4 GiB of swap when the host has no active swap and meets
+      the space and path requirements. The supplied sysctl settings select a
+      swappiness of <code>10</code>. Verify application responses separately.
+      For rootless Docker, check the user service from a developer login.
+    </p>
+    <Snippet copyLabel="Copy Docker service checks" label="Server · developer" code={`systemctl --user status docker
+docker context show`} />
+    <p>
+      On <a href={docs('results/integration.md#provider-server-ssh-firewall-and-tuning')}>one amd64 provider host</a>,
+      the post-reboot checks found 30 resources present, none pending, all 11
+      doctor checks passing and no failed units. Your resource count depends on
+      the configuration.
+    </p>
+  </section>
+
+  <section>
+    <h2 id="backups">Back up and restore</h2>
+    <p>
+      You manage backups and migration. A copy of the machine configuration
+      can help rebuild the environment. Your projects, credentials and application
+      data need their own recovery plan.
+    </p>
+    <h3>Decide what you need to recover</h3>
+    <ul>
+      <li><strong>Server setup.</strong> Keep the verified release, its version, the reviewed configuration and a record of manual service changes.</li>
+      <li><strong>Developer work.</strong> Push commits to a remote you control. Include unpushed branches, untracked files, local settings and any agent state you need.</li>
+      <li><strong>Application state.</strong> Back up volume contents and uploads. Use application-consistent exports for live databases so writes aren’t lost mid-copy.</li>
+      <li><strong>Credentials.</strong> Keep necessary secrets encrypted under separate access controls. Make the recovery key available independently of the host.</li>
+    </ul>
+    <h3>Rehearse a restore on a fresh machine</h3>
+    <ol>
+      <li>Create an encrypted off-host backup and define a retention policy. A provider snapshot can supplement it.</li>
+      <li>Bring up a fresh machine and verify root SSH access. Install the same release, review the saved configuration, plan and apply it. Test the developer login.</li>
+      <li>Restore data to a staging area or stopped services. Check file ownership, permissions and database integrity before starting the services.</li>
+      <li>Open a project as the developer and test the restored application with representative data. Confirm you can read recent writes.</li>
+      <li>After a successful drill, schedule regular backups and repeat the restore test periodically. For a migration, keep the original host available until cutover succeeds and retention requirements are met.</li>
+    </ol>
+  </section>
+
+  <section>
+    <h2 id="versions">Change versions</h2>
+    <p>
+      For an upgrade, verify the newer archive and follow the
+      <a href="/get-started/">installer steps</a> as root. The installer keeps
+      earlier releases under <code>/opt/pipal-root</code> and switches the
+      <code>current</code> link. Review configuration changes separately with
+      <code>pipal-root plan</code>.
+    </p>
+    <h3>Reselect an installed release</h3>
+    <p>
+      Independently verify the archive of the version you want. Work as root
+      inside that unpacked archive in a trusted directory. For an installer that
+      supports activation, preview the switch first.
+    </p>
+    <Snippet copyLabel="Copy activation preview" label="Server · root" code="./install.sh --dry-run --activate" />
+    <p>
+      Check the target version. The installed copy must match the archive exactly.
+      When the target is correct, activate it and verify the running CLI version.
+    </p>
+    <Snippet copyLabel="Copy release activation and version commands" label="Server · root" code={`./install.sh --activate
+pipal-root version`} />
+    <aside>
+      <strong>Activation changes the CLI selection only.</strong> Installed tools,
+      system packages, database schemas and data keep their current state.
+      Evaluate any separate recovery steps against a tested backup.
+    </aside>
+    <p>
+      For an older installer, follow the
+      <a href={docs('operations.md#install-and-upgrade')}>alternate activation procedure</a>.
+      You also manage old releases and command logs. Turning off a switch leaves
+      existing files in place. Review the
+      <a href={docs('operations.md#remove-by-hand')}>manual removal guide</a>
+      before removing anything you might need.
+    </p>
+  </section>
+</Guide>

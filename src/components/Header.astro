@@ -1,0 +1,162 @@
+---
+import Brand from './Brand.astro'
+import Icon from './Icon.astro'
+import { repo, resources } from '../data/site'
+const links = [
+  { label: 'How it works', href: '/#how-it-works' },
+  { label: 'What’s included', href: '/#included' },
+  { label: 'Configuration', href: '/#configuration' },
+  { label: 'CLI reference', href: '/reference/' }
+]
+---
+<header>
+  <div class="wrap bar">
+    <Brand />
+    <nav id="navigation" aria-label="Main navigation">
+      {links.map(link => <a href={link.href}>{link.label}</a>)}
+      <details class="docs">
+        <summary>Docs <Icon name="down" size={15} /></summary>
+        <div class="menu">
+          {resources.map(item => <a href={item.href}>{item.label} <Icon name="arrow" size={15} /></a>)}
+          <a class="all" href="/docs/">All guides <Icon name="book" size={16} /></a>
+        </div>
+      </details>
+    </nav>
+    <div class="tools">
+      <a class="github" href={repo} aria-label="Pipal Root on GitHub">
+        <Icon name="github" size={21} /><span>GitHub <Icon name="external" size={14} /></span>
+      </a>
+      <span class="separator js-only"></span>
+      <button class="js-only search" type="button" data-search aria-label="Search documentation" title="Search docs (/)">
+        <Icon name="search" size={20} />
+      </button>
+      <button type="button" class="theme js-only" data-theme-toggle aria-label="Switch theme">
+        <Icon name="moon" class="moon" size={21} />
+        <Icon name="sun" class="sun" size={21} />
+      </button>
+      <button type="button" class="hamburger js-only" aria-label="Navigation" aria-controls="navigation" aria-expanded="false">
+        <Icon name="menu" class="bars" size={23} />
+        <Icon name="close" class="cross" size={23} />
+      </button>
+    </div>
+  </div>
+</header>
+<script>
+  const theme = document.querySelector<HTMLButtonElement>('[data-theme-toggle]')!
+  const root = document.documentElement
+  function syncTheme() {
+    const next = root.dataset.theme === 'dark' ? 'light' : 'dark'
+    theme.setAttribute('aria-label', `Use ${next} theme`)
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', getComputedStyle(root).getPropertyValue('--paper'))
+  }
+  syncTheme()
+  theme.addEventListener('click', () => {
+    root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark'
+    try { localStorage.setItem('pipal:theme', root.dataset.theme) } catch {}
+    syncTheme()
+  })
+
+  const toggle = document.querySelector<HTMLButtonElement>('.hamburger')!
+  const docs = document.querySelector<HTMLDetailsElement>('details.docs')!
+  const nav = document.querySelector<HTMLElement>('#navigation')!
+  function setMenu(open: boolean) {
+    toggle.setAttribute('aria-expanded', String(open))
+    nav.classList.toggle('open', open)
+    if (!open) docs.open = false
+  }
+  toggle.addEventListener('click', () => {
+    const open = !nav.classList.contains('open')
+    setMenu(open)
+    if (open) nav.querySelector('a')?.focus({ preventScroll: true })
+  })
+  matchMedia('(max-width: 70rem)').addEventListener('change', () => setMenu(false))
+  function dismiss(event: Event) {
+    const target = event.target as Element
+    if (target.closest('.hamburger')) return
+    if (!nav.contains(target) || (event.type === 'click' && target.closest('a'))) setMenu(false)
+    if (!docs.contains(target)) docs.open = false
+  }
+  document.addEventListener('click', dismiss)
+  document.addEventListener('focusin', dismiss)
+  document.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape') return
+    if (docs.open) {
+      docs.open = false
+      docs.querySelector('summary')?.focus()
+    } else if (nav.classList.contains('open')) {
+      setMenu(false)
+      toggle.focus()
+    }
+  })
+</script>
+<style>
+  header {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    background: var(--paper);
+    border-bottom: 1px solid var(--rule);
+  }
+  .bar, nav, .tools, .github, .github span, summary { display: flex; align-items: center; }
+  .bar { height: calc(var(--header) - 1px); justify-content: space-between; font-size: .925rem; line-height: 1.35; font-weight: 510; }
+  nav { gap: clamp(1.5rem, 2.6vw, 2.6rem); color: var(--body); }
+  nav > a, summary { padding-block: .85rem; }
+  summary, .github span { gap: .35rem; }
+  details { position: relative; }
+  details[open] summary :global(svg) { transform: rotate(180deg); }
+  .menu {
+    position: absolute;
+    top: 100%;
+    right: -.85rem;
+    max-height: calc(100dvh - var(--header) - 1rem);
+    overflow: auto;
+    border: 1px solid var(--rule);
+    border-radius: .8rem;
+    background: var(--surface);
+    width: 16.5rem;
+    box-shadow: var(--shadow);
+    padding: .4rem;
+    font-size: .875rem;
+  }
+  .menu a { padding: .8rem; display: flex; align-items: center; justify-content: space-between; border-radius: .5rem; }
+  .menu .all { border-top: 1px solid var(--rule); color: var(--green); font-weight: 620; }
+  .menu a:hover { background: var(--wash); }
+  .github { gap: .55rem; padding-block: .75rem; font-weight: 570; }
+  .separator { width: 1px; height: 1.25rem; background: var(--edge); margin: 0 .75rem 0 1.35rem; }
+  button { display: grid; place-items: center; width: 2.6rem; height: 2.6rem; border-radius: 50%; }
+  button:hover { background: var(--wash); }
+  .tools { margin-right: -.6rem; }
+  .hamburger, .theme :global(.sun), :global([data-theme=dark]) .theme :global(.moon) { display: none; }
+  :global([data-theme=dark]) .theme :global(.sun) { display: block; }
+  @media (max-width: 70rem) {
+    .hamburger { display: grid; }
+    .hamburger[aria-expanded=false] :global(.cross), .hamburger[aria-expanded=true] :global(.bars) { display: none; }
+    nav {
+      display: none;
+      position: absolute;
+      inset: 100% 0 auto;
+      background: var(--paper);
+      border-block: 1px solid var(--rule);
+      padding: .8rem var(--gutter) 1.2rem;
+      box-shadow: var(--shadow);
+      max-height: calc(100dvh - var(--header));
+      overflow: auto;
+    }
+    nav.open, nav a { display: block; }
+    summary { justify-content: space-between; padding-inline-end: var(--control-inset); }
+    .menu { width: 100%; max-height: none; position: static; box-shadow: none; padding: .25rem; }
+    .menu a { padding-inline: .75rem; min-height: 2.75rem; }
+    .separator { margin: 0 .35rem 0 1rem; }
+    :global(.no-js) header { position: relative; }
+    :global(.no-js) .bar { height: auto; flex-wrap: wrap; padding-top: .75rem; }
+    :global(.no-js) nav { position: static; display: block; order: 3; width: 100%; box-shadow: none; padding: .5rem 0; border: 0; }
+  }
+  @media (max-width: 35rem) {
+    .github span { display: none; }
+    .github { padding-inline: .4rem; }
+    .separator { margin-inline: .4rem .15rem; }
+  }
+  @media (max-width: 23rem) {
+    .github, .separator { display: none; }
+  }
+</style>

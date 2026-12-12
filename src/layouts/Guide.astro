@@ -1,0 +1,139 @@
+---
+import Base from './Base.astro'
+import Icon from '../components/Icon.astro'
+import { resources } from '../data/site'
+import '../styles/prose.css'
+interface Props {
+  title: string
+  description: string
+  category: string
+  sections: { id: string; title: string; number?: string }[]
+  next?: { href: string; title: string }
+}
+const { title, description, category, sections, next } = Astro.props
+const words = title.split(' ')
+const last = words.pop()
+---
+<Base title={`${title} · Pipal Root`} description={description}>
+  <div class="guide wrap">
+    <div class="intro">
+      <p class="eyebrow"><a href="/docs/">Docs</a><span>/</span>{category}</p>
+      <h1>{words.join(' ')} <em>{last}</em></h1>
+      <p class="lead">{description}</p>
+    </div>
+
+    <nav class="contents" aria-label="Guide contents">
+      <details open>
+        <summary>On this page <Icon name="down" size={17} /></summary>
+        <div class="title">On this page</div>
+        <ol role="list">
+          {sections.map(section => <li><a href={'#' + section.id}>{section.number && <span>{section.number}</span>}{section.title}</a></li>)}
+        </ol>
+        <a class="directory" href="/docs/"><Icon name="book" size={17} /> All guides</a>
+      </details>
+    </nav>
+
+    <article class="prose" data-guide>
+      <slot />
+    </article>
+    <div class="more">
+      {next && <a class="continue" href={next.href}><span>Read next</span><strong>{next.title}</strong><Icon name="arrow" size={24} /></a>}
+      <h2>Explore the guides</h2>
+      <div class="links">
+        {resources.filter(r => r.href !== Astro.url.pathname && r.href !== next?.href).map(r =>
+          <a href={r.href}>{r.label}<Icon name="arrow" size={16} /></a>)}
+      </div>
+    </div>
+  </div>
+</Base>
+<script>
+  const toc = document.querySelector<HTMLDetailsElement>('.contents details')!
+  const narrow = matchMedia('(max-width: 56rem)')
+  const links = Array.from(toc.querySelectorAll<HTMLAnchorElement>('ol a'))
+  const headings = links.map(link => document.getElementById(link.hash.slice(1))!)
+  const setLayout = () => { toc.open = !narrow.matches }
+  setLayout()
+  narrow.addEventListener('change', setLayout)
+  toc.addEventListener('click', event => {
+    if (narrow.matches && (event.target as Element).closest('a')) toc.open = false
+  })
+  let current = -1
+  function markSection() {
+    const threshold = Math.max(130, window.innerHeight * .25)
+    const next = headings.findIndex(heading => heading.getBoundingClientRect().top > threshold)
+    const index = next < 0 ? headings.length - 1 : Math.max(0, next - 1)
+    if (index === current) return
+    links[current]?.removeAttribute('aria-current')
+    links[index].setAttribute('aria-current', 'location')
+    current = index
+    if (narrow.matches) return
+    const container = toc.parentElement!
+    const box = container.getBoundingClientRect()
+    const item = links[index].getBoundingClientRect()
+    if (item.top < box.top || item.bottom > box.bottom) {
+      container.scrollTop += item.top - box.top - box.height / 2
+    }
+  }
+  markSection()
+  window.addEventListener('scroll', markSection, { passive: true })
+  window.addEventListener('resize', markSection)
+</script>
+<style>
+  .guide {
+    display: grid;
+    grid-template-columns: 16rem minmax(0, 46rem);
+    column-gap: clamp(2.5rem, 6vw, 6rem);
+    justify-content: center;
+    padding-block: clamp(3.5rem, 6vw, 5.5rem) 5rem;
+  }
+  .intro, article, .more { grid-column: 2; min-width: 0; }
+  h1 { font-size: clamp(3rem, 5.7vw, 5.2rem); line-height: 1.04; }
+  .eyebrow span { color: var(--muted); font-weight: 400; }
+  .eyebrow a:hover { text-decoration: underline; }
+  .lead { margin-top: 1.2rem; font: 400 clamp(1.06rem, 1.55vw, 1.25rem)/1.55 var(--reading); }
+  .contents {
+    position: sticky;
+    top: calc(var(--header) + 2.25rem);
+    grid-column: 1;
+    grid-row: 1 / 4;
+    align-self: start;
+    max-height: calc(100dvh - var(--header) - 4rem);
+    overflow: auto;
+    scrollbar-width: thin;
+  }
+  .title, summary { font: 620 .93rem/1.4 var(--sans); }
+  .title { margin-bottom: 1.1rem; }
+  summary { display: none; }
+  ol { padding: 0; list-style: none; }
+  nav a, .links a { display: flex; align-items: center; gap: .75rem; font-size: .89rem; color: var(--body); line-height: 1.4; }
+  nav a { padding: .6rem .75rem .6rem 1rem; border-left: 2px solid var(--rule); }
+  nav a:focus-visible { outline-offset: -3px; }
+  nav a[aria-current], nav a:hover { color: var(--deep); border-color: var(--green); background: var(--wash); }
+  nav a[aria-current] { font-weight: 600; }
+  li span { width: 1rem; flex: none; color: var(--green); font: 520 .8rem/1 var(--mono); }
+  .directory { border: none; padding-left: 0; font-weight: 590; margin-top: 1rem; color: var(--green); }
+  .more { margin-top: 3.5rem; }
+  .continue { display: grid; gap: .5rem; grid-template-columns: 1fr auto; align-items: center; background: var(--tint); padding: 1.6rem; border: 1px solid var(--rule); border-radius: .65rem; }
+  .continue:hover { background: var(--wash); border-color: var(--edge); }
+  .continue span { font-size: .8rem; font-weight: 600; color: var(--green); }
+  .continue strong { font: 480 1.75rem/1.2 var(--serif); letter-spacing: -.02em; }
+  .continue :global(svg) { grid-area: 1 / 2 / 3; }
+  h2 { font-size: 1.6rem; margin: 2.4rem 0 1.15rem; }
+  .links { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0 2rem; }
+  .links a { border-top: 1px solid var(--rule); padding-block: .9rem; color: var(--green); justify-content: space-between; font-weight: 530; }
+  .links a:hover { text-decoration: underline; }
+  @media (max-width: 56rem) {
+    .guide { display: block; max-width: 46rem; padding-block: 2.75rem 4rem; }
+    .contents { position: static; max-height: none; overflow: visible; border-top: 1px solid var(--rule); margin-top: 2rem; }
+    .title { display: none; }
+    summary { display: flex; align-items: center; justify-content: space-between; padding-block: 1rem; padding-inline-end: var(--control-inset); }
+    details[open] summary :global(svg) { transform: rotate(180deg); }
+    nav a { min-height: 2.75rem; }
+    .eyebrow { gap: .6rem; }
+    .directory { margin-bottom: 1rem; }
+  }
+  @media (max-width: 38rem) {
+    .links { display: block; }
+    h1 { font-size: clamp(2.15rem, 10.4vw, 3.2rem); }
+  }
+</style>

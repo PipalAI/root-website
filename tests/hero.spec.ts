@@ -1,0 +1,35 @@
+import { test, expect } from '@playwright/test'
+
+test('the opening tree grows from one server and respects reduced motion', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.goto('/')
+  const hero = page.locator('.hero')
+  const server = hero.locator('.machine')
+  const crown = hero.locator('.crown')
+  await expect(server).toHaveCount(1)
+  await expect(server).toBeInViewport()
+  await expect(crown).toBeInViewport()
+  await expect(hero.locator('.blade')).toHaveCount(3)
+  await expect(hero.getByRole('button')).toHaveCount(0)
+  await expect(crown).not.toHaveCSS('animation-name', 'none')
+  await expect(hero.locator('.spread')).not.toHaveCSS('animation-name', 'none')
+
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await expect(crown).toHaveCSS('animation-name', 'none')
+  await expect(hero.locator('.spread')).toHaveCSS('animation-name', 'none')
+  await expect(crown).toBeInViewport()
+  await expect(server).toBeInViewport()
+})
+
+test('the tree and setup links work without JavaScript', async ({ browser, viewport, baseURL }) => {
+  const page = await browser.newPage({ javaScriptEnabled: false, viewport, baseURL })
+  await page.goto('/')
+  const hero = page.locator('.hero')
+  await expect(hero.locator('.machine')).toBeVisible()
+  await expect(hero.getByRole('link', { name: /Workspace/ })).toHaveAttribute('href', '/daily-use/')
+  await expect(hero.getByRole('link', { name: /Server/ })).toHaveAttribute('href', '/platform/')
+  await expect(hero.getByRole('link', { name: /Pipal Root/ })).toHaveAttribute('href', '/architecture/')
+  await hero.getByRole('link', { name: 'Get started' }).click()
+  await expect(page).toHaveURL('/get-started/')
+  await page.close()
+})

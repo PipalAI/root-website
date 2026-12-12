@@ -1,0 +1,206 @@
+---
+import Guide from '../layouts/Guide.astro'
+import Snippet from '../components/Snippet.astro'
+import { docs, repo, version } from '../data/site'
+
+const sections = [
+  { id: 'fit', title: 'Who it’s for' },
+  { id: 'sizing', title: 'Size the machine' },
+  { id: 'requirements', title: 'Check the host' },
+  { id: 'access', title: 'Prepare access' },
+  { id: 'arm64', title: 'Experimental arm64' },
+  { id: 'evidence', title: 'What the tests show' },
+]
+---
+<Guide
+  title="Choose a server"
+  description="For a personal coding machine, start with a fresh Ubuntu Server 26.04 LTS image on amd64, two virtual CPUs, 4 GB of memory and at least 40 GB of disk."
+  category="Planning guide"
+  sections={sections}
+  next={{ href: '/get-started/', title: 'Get started' }}
+>
+  <section>
+    <h2 id="fit">Who it’s for</h2>
+    <p>
+      Pipal Root is designed for one developer who controls a virtual private server
+      or a spare machine. Keep repositories, tools and long-running jobs there.
+      Connect from your Mac or Linux computer over SSH and
+      <a href="/daily-use/#sessions">return to the same shell</a> from another device.
+    </p>
+    <p>
+      You create the server and choose where it runs. Pipal Root needs no provider
+      credentials. You’ll need root access for installation, a separate developer
+      account for everyday work and a way to recover access if SSH stops working.
+      Pipal Root can create that developer account during setup.
+    </p>
+    <aside>
+      <strong>Trying it for the first time?</strong> Use a fresh machine you can
+      recreate. This is a pre-release build. If a server already holds work you care
+      about, take a <a href="/recovery/#backups">backup or snapshot</a> before applying
+      changes. Apply has no automatic rollback.
+    </aside>
+  </section>
+
+  <section>
+    <h2 id="sizing">Size the machine</h2>
+    <p>
+      Choose a starting size for the work you expect to run at the same time.
+      A text editor and one development server need less room than a database,
+      several containers and parallel coding agents.
+    </p>
+    <table aria-label="Estimated starting sizes by workload">
+      <thead>
+        <tr><th scope="col">Workload</th><th scope="col">vCPU</th><th scope="col">RAM</th><th scope="col">Disk</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">Terminal and coding tools</th><td>2</td><td>4 GB</td><td>40–80 GB</td></tr>
+        <tr><th scope="row">Containers, agents and databases</th><td>4</td><td>8–16 GB</td><td>80–160 GB</td></tr>
+      </tbody>
+    </table>
+    <p>
+      These <a href={docs('operations.md#host-sizing')}>estimates</a> assume ordinary
+      development work. For large builds or local model inference, measure a typical
+      workload before committing to a machine size. Include build caches, container
+      images, databases and space for future checkouts in your disk budget.
+    </p>
+    <h3>Leave space for setup</h3>
+    <p>
+      In one <a href={docs('results/integration.md#provider-server-real-amd64')}>provider run</a>,
+      the installed files under <code>/opt/pipal-root</code> used 751 MB, including
+      467 MB for Codex. Ubuntu packages, Node and editor plugins take additional space.
+    </p>
+    <p>
+      With <a href={docs('baseline.md#tuning')}>tuning</a> enabled, Pipal Root can add
+      a 4 GiB swap file. It needs at least 8 GiB free on the root filesystem, no
+      active swap and clear paths for the new files. Existing active swap stays in place.
+    </p>
+  </section>
+
+  <section>
+    <h2 id="requirements">Check the host</h2>
+    <p>
+      Run these read-only commands on the server before you copy the installer.
+      They show the same release, package architecture and first process that
+      Pipal Root checks, followed by disk and memory usage.
+    </p>
+    <Snippet
+      label="Server · any account"
+      copyLabel="Copy server compatibility and capacity checks"
+      code={`grep -E '^(ID|VERSION_ID)=' /etc/os-release
+dpkg --print-architecture
+cat /proc/1/comm
+df -h / /var
+free -h`}
+    />
+    <dl>
+      <dt>Ubuntu Server 26.04 LTS</dt>
+      <dd>Look for <code>ID=ubuntu</code> and <code>VERSION_ID="26.04"</code>. Ubuntu 24.04 and Debian are outside the supported platform.</dd>
+      <dt>amd64</dt>
+      <dd>Choose the Linux archive matching the server’s <code>dpkg</code> result. Your local build computer can use a different architecture.</dd>
+      <dt>systemd</dt>
+      <dd>Process 1 must be <code>systemd</code> for installation and for commands that change the host. A container running a shell as PID 1 won’t pass this check.</dd>
+    </dl>
+    <p>
+      An unsupported host returns <a href="/reference/#exit-codes">exit code 3</a>.
+      You can still inspect help, run <code>version</code> and preview the starter
+      with <code>init --print</code> using a binary built for the machine you’re on.
+      See the <a href={`${repo}/blob/main/internal/platform/platform_test.go`}>platform tests</a>
+      for the accepted and refused combinations.
+    </p>
+  </section>
+
+  <section>
+    <h2 id="access">Prepare access</h2>
+    <ol>
+      <li><strong>Check the recovery path.</strong> Confirm you can open the provider console or rescue environment. For a machine you own, make sure you can reach its local console.</li>
+      <li><strong>Test a root key login.</strong> Replace the example address below. Check that the command prints <code>root</code> using the key you intend to keep.</li>
+    </ol>
+    <Snippet
+      label="Your computer"
+      copyLabel="Copy root public-key login check"
+      code="ssh -o PreferredAuthentications=publickey root@203.0.113.10 id -un"
+    />
+    <p>
+      Keep an interactive root session open during installation. The starter
+      configuration enables SSH and firewall changes. After applying, test
+      <a href="/recovery/#access">both logins in a second terminal</a> before
+      closing your original connection.
+    </p>
+    <h3>Prepare the build and network</h3>
+    <p>
+      Install Git and Go 1.27 or newer on your local computer. You’ll build
+      Pipal Root <code>{version}</code> from source and verify the archive on
+      the server. The installer works offline. The first apply needs network
+      access to fetch missing Ubuntu packages and pinned tools, and the
+      <a href="/daily-use/#tools">first developer login</a> adds runtimes and plugins.
+    </p>
+  </section>
+
+  <section>
+    <h2 id="arm64">Experimental arm64</h2>
+    <p>
+      If the server reports <code>arm64</code>, the release builder produces
+      <code>pipal-root-{version}-linux-arm64.tar.gz</code> alongside the amd64
+      archive. Use the arm64 archive and its own checksum. After following the
+      <a href="/get-started/">build and verification steps</a>, preview from
+      the unpacked arm64 directory.
+    </p>
+    <Snippet
+      label="Server · root"
+      copyLabel="Copy experimental arm64 installer preview"
+      code="./install.sh --dry-run --allow-experimental-platform"
+    />
+    <p>
+      Repeat <code>--allow-experimental-platform</code> when you install and on
+      each command that checks the platform. The choice applies to one invocation.
+      Ubuntu 26.04 and the systemd requirement for host changes still apply.
+    </p>
+    <Snippet
+      label="Server · root"
+      copyLabel="Copy experimental arm64 health check"
+      code="pipal-root doctor --allow-experimental-platform"
+    />
+    <p>
+      Doctor reports a platform warning on arm64. Local guest tests cover this
+      architecture. The project has yet to record an arm64 run on a hosting provider.
+    </p>
+  </section>
+
+  <section>
+    <h2 id="evidence">What the tests show</h2>
+    <p>
+      The project records the environment and build for each run. Use these records
+      to compare your setup with the machines that have actually been tested.
+    </p>
+    <h3>Local guests on both architectures</h3>
+    <p>
+      On 9 December 2026, Core and Workbench passed ten scenarios on each architecture.
+      The <a href={docs('results/integration.md#guest-matrix')}>guest matrix</a>
+      covers setup, developer SSH, existing files, repeat apply and refusals on
+      Ubuntu 24.04. A shared kernel limited swap and sysctl testing in the local
+      arm64 guest.
+    </p>
+    <h3>One amd64 provider server</h3>
+    <p>
+      On 10 December 2026, a fresh Ubuntu 26.04.1 server with two CPUs and 2 GB
+      of RAM completed the <a href={docs('results/integration.md#provider-server-real-amd64')}>Core and Workbench run</a>.
+      A second developer SSH login worked, sudo was denied and a repeat apply ran
+      no commands. That run measured setup on a small machine. Size for your daily
+      workload using the <a href="#sizing">estimates above</a>.
+    </p>
+    <p>
+      Later builds on that host tested
+      <a href={docs('results/integration.md#provider-server-rootless-docker-and-tailscale')}>rootless Docker and Tailscale installation</a>
+      and <a href={docs('results/integration.md#provider-server-ssh-firewall-and-tuning')}>SSH, firewall and tuning through a reboot</a>.
+      The developer’s Docker service started before login. Tailscale stayed logged out.
+    </p>
+    <h3>Where coverage ends</h3>
+    <p>
+      The <a href={docs('results/README.md#not-proven-yet')}>open test list</a>
+      includes a second provider, multiple SSH ports, Tailscale enrolment and a
+      full restore with representative data. Existing active swap and an already
+      enabled firewall have unit coverage only. If any of these describe your
+      setup, rehearse the change on a disposable host first.
+    </p>
+  </section>
+</Guide>

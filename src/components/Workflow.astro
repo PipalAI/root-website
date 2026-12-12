@@ -1,0 +1,177 @@
+---
+import Icon from './Icon.astro'
+import CopyButton from './CopyButton.astro'
+import { examples } from '../data/commands'
+
+const initial = 'plan'
+---
+<section class="wrap section workflow" id="how-it-works" aria-labelledby="how-heading">
+  <div class="content">
+    <p class="eyebrow">How it works</p>
+    <h2 id="how-heading">Plan before you <em>apply.</em></h2>
+    <p class="intro">Describe your server in one TOML file. See what each command does on a fresh machine.</p>
+    <div class="commands js-only" aria-label="Command examples" role="group">
+      {examples.map(({ id, label }) => (
+        <button type="button" aria-pressed={id === initial} aria-controls={`panel-${id}`} data-command={id}>
+          <code>{id}</code><span>{label}</span><Icon name="arrow" size={17} />
+        </button>
+      ))}
+    </div>
+    <a class="text-link" href="/reference/">CLI reference <Icon name="arrow" size={15} /></a>
+  </div>
+  <div class="demo" aria-live="polite">
+    {examples.map(({ id, args, explanation, excerpt, output }) => (
+      <div class="panel" id={`panel-${id}`} inert={id !== initial}>
+        <div class="terminal">
+          <div class="bar">
+            <div class="lights" aria-hidden="true"><i></i><i></i><i></i></div>
+            <span>root@ubuntu &nbsp;~</span>
+            <CopyButton target={`cmd-${id}`} label={`Copy ${id} command`} />
+          </div>
+          <div class="session">
+            <div class="prompt"><span aria-hidden="true"># </span><code id={`cmd-${id}`}>pipal-root {args}</code></div>
+            <pre>{excerpt.split('\n').map(line => {
+              const match = line.match(/^(\s*)(pending|present|Applying|pass|unknown|skip)(\s.*)$/)
+              return match
+                ? <span>{match[1]}<b class={match[2]}>{match[2]}</b>{match[3]}{'\n'}</span>
+                : <span>{line}{'\n'}</span>
+            })}</pre>
+          </div>
+          <div class="bar bottom">
+            <span>{id === 'init' ? 'Example output' : 'Shortened example'}</span>
+            <button type="button" data-show={id} class="js-only">Full transcript <Icon name="external" size={14} /></button>
+          </div>
+        </div>
+        <p class="explanation">{explanation}</p>
+        <dialog id={`transcript-${id}`} aria-labelledby={`caption-${id}`}>
+          <div class="bar">
+            <span id={`caption-${id}`}># pipal-root {args}</span>
+            <form method="dialog"><button type="submit" aria-label="Close transcript"><Icon name="close" size={20} /></button></form>
+          </div>
+          <pre tabindex="0">{output.trim()}</pre>
+        </dialog>
+      </div>
+    ))}
+  </div>
+</section>
+<script>
+  const commands = document.querySelectorAll<HTMLButtonElement>('[data-command]')
+  commands.forEach(command => {
+    command.addEventListener('click', () => {
+      for (const item of commands) {
+        item.setAttribute('aria-pressed', String(item === command))
+        document.getElementById(item.getAttribute('aria-controls')!)!.inert = item !== command
+      }
+    })
+  })
+  document.querySelectorAll<HTMLButtonElement>('[data-show]').forEach(button => {
+    const dialog = document.querySelector<HTMLDialogElement>('#transcript-' + button.dataset.show)!
+    button.addEventListener('click', () => {
+      dialog.showModal()
+      dialog.querySelector('pre')!.scrollTop = 0
+    })
+    dialog.addEventListener('click', event => {
+      if (event.target === dialog) dialog.close()
+    })
+  })
+</script>
+<style>
+  .workflow {
+    display: grid;
+    grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr);
+    gap: var(--panel-gap);
+    padding-top: clamp(3.5rem, 5.8vw, 6rem);
+  }
+  .intro { margin-block: 1.2rem 2rem; font: 400 1.08rem/1.65 var(--reading); }
+  .commands { border-top: 1px solid var(--edge); }
+  .commands button {
+    display: flex;
+    align-items: center;
+    padding: .83rem var(--control-inset) .83rem .45rem;
+    text-align: left;
+    border-bottom: 1px solid var(--edge);
+    width: 100%;
+    font: 470 .95rem/1.45 var(--sans);
+    color: var(--body);
+  }
+  .commands span { flex: 1; }
+  .commands code { width: 5.8rem; color: var(--green); font-weight: 580; font-size: .94rem; }
+  .commands button[aria-pressed=true] { font-weight: 610; color: var(--ink); }
+  .commands button[aria-pressed=true] code::before { content: '$ '; color: var(--tree-wood); }
+  .commands button:hover { background: var(--wash); }
+  .commands button[aria-pressed=false] :global(svg) { opacity: 0; }
+  .text-link { margin-top: 1.55rem; font-size: .93rem; }
+  /* All examples contribute to the same two rows so switching commands
+     never shifts the terminal footer or the section below it. */
+  .demo { display: grid; grid-template-rows: 1fr auto; }
+  .panel { display: grid; grid-area: 1 / 1 / -1; grid-template-rows: subgrid; min-width: 0; }
+  .panel[inert] { visibility: hidden; }
+  .terminal { display: flex; flex-direction: column; min-width: 0; }
+  .terminal, dialog {
+    color: var(--console-text);
+    background: var(--console);
+    box-shadow: var(--shadow);
+    border-radius: 1rem;
+    font: 450 .91rem/1.65 var(--mono);
+    border: 1px solid var(--console-rule);
+    letter-spacing: -.02em;
+  }
+  .bar {
+    color: var(--console-muted);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--console-top);
+    border-bottom: 1px solid var(--console-rule);
+    border-radius: 1rem 1rem 0 0;
+    padding: .42rem .85rem .42rem 1.45rem;
+    min-height: 3.15rem;
+    font-size: .79rem;
+  }
+  .lights { display: flex; gap: .45rem; }
+  .lights i { width: .61rem; height: .61rem; border-radius: 50%; background: #77947e; }
+  .lights i:nth-child(2) { background: #94ac84; }
+  .lights i:nth-child(3) { background: #c0cea6; }
+  .session { flex: auto; padding: 1.6rem clamp(1.2rem,2.3vw,2rem) 1.25rem; }
+  .prompt { margin-bottom: 1rem; }
+  .prompt span, b { color: var(--console-accent); font-weight: 500; }
+  b.pending, b.unknown { color: #ecd293; }
+  b.skip { color: var(--console-muted); }
+  pre, .prompt code { font: inherit; }
+  pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+  .bottom { border-radius: 0 0 1rem 1rem; background: transparent; border-bottom: none; border-top: 1px solid var(--console-rule); padding: .2rem 1.45rem; font: 450 .82rem/1.45 var(--sans); }
+  .bar button { display: flex; align-items: center; gap: .45rem; padding-block: .6rem; color: var(--console-text); }
+  .bar button:hover { color: var(--console-accent); }
+  .explanation { font-size: .95rem; margin-top: 1.2rem; }
+  dialog { width: min(92vw, 50rem); padding: 0; overflow: visible; max-height: 85dvh; }
+  dialog::backdrop { background: #101c16ae; }
+  dialog pre { overflow: auto; max-height: calc(85dvh - 4rem); padding: 1.6rem; font-size: .875rem; }
+  dialog form button { padding-inline: .45rem; }
+  :global(html:has(dialog[open])) { overflow: hidden; }
+  @media (max-width: 62rem) {
+    .terminal { font-size: .81rem; }
+  }
+  @media (max-width: 50rem) {
+    .commands { display: flex; flex-wrap: wrap; gap: .65rem 1.25rem; border: 0; }
+    .commands button { width: auto; min-height: 2.8rem; padding: .5rem 0; border-color: transparent; }
+    .commands button[aria-pressed=true] { border-bottom: 2px solid var(--deep); }
+    .commands button[aria-pressed=true] code::before { content: none; }
+    .commands button[aria-pressed=false] code { font-weight: 430; color: var(--muted); }
+    .commands code { width: auto; font-size: .875rem; }
+    .commands span, .commands :global(svg) { display: none; }
+    .intro { margin-bottom: 1.1rem; }
+    .content { display: contents; }
+    .workflow { display: flex; flex-direction: column; gap: 0; }
+    .demo { width: 100%; margin-top: 1.2rem; }
+    .text-link { order: 3; margin-top: .8rem; }
+    .bar { padding-inline: 1.2rem .65rem; }
+    .bottom { padding-inline: 1.2rem; font-size: .785rem; }
+  }
+  @media (max-width: 26rem) {
+    .commands { justify-content: space-between; gap: .25rem; width: 100%; }
+    .commands code { font-size: .78rem; }
+    .terminal { font-size: clamp(.68rem,3.1vw,.8rem); }
+    .session { padding: 1.15rem .65rem .75rem; }
+    .bottom { padding-inline: .75rem; font-size: .74rem; }
+  }
+</style>

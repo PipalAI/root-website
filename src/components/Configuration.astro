@@ -1,0 +1,237 @@
+---
+import { lines, switches } from '../data/config'
+import { repo } from '../data/site'
+import Icon from './Icon.astro'
+import CopyButton from './CopyButton.astro'
+
+const presets = [
+  {
+    label: 'Starter',
+    omit: [],
+    summary: 'Set up key-only SSH, UFW, host tuning, Codex and rootless Docker.',
+  },
+  {
+    label: 'Terminal only',
+    omit: ['codex', 'rootless'],
+    summary: 'Keep SSH, UFW and host tuning enabled. Skip Codex and Docker.',
+  },
+  {
+    label: 'Keep host settings',
+    omit: ['ssh', 'firewall', 'tuning', 'rootless'],
+    summary: 'Install the workbench with Codex. Leave SSH, UFW, tuning and Docker alone.',
+  },
+]
+---
+<section class="section wrap" id="configuration" aria-labelledby="configuration-title">
+  <p class="eyebrow">Configuration</p>
+  <h2 id="configuration-title">Make it <em>yours.</em></h2>
+  <p class="intro">Choose a starting point for your server. Adjust the switches to see your TOML update here in the browser.</p>
+  <div class="presets js-only">
+    <div class="choices" role="group" aria-label="Configuration presets">
+      {presets.map(({ label, omit, summary }, index) => (
+        <button type="button" aria-pressed={index === 0} data-omit={omit.join(' ')} data-summary={summary}>
+          {label}
+        </button>
+      ))}
+    </div>
+    <p id="preset-summary" role="status" aria-atomic="true">{presets[0].summary}</p>
+  </div>
+  <div class="builder">
+    <form class="js-only" id="settings" autocomplete="off">
+      <div class="fields">
+        <div class="name">
+          <label for="developer">Developer name</label>
+          <input id="developer" name="developer" type="text" required maxlength="32" spellcheck="false" autocapitalize="off" value="dev" aria-describedby="name-error" />
+        </div>
+        <p id="name-error" role="alert" hidden>Use 1–32 lowercase letters, digits, underscores or hyphens. Start with a letter or underscore. The name “root” is reserved.</p>
+        {switches.map(option => (
+          <label class="switch">
+            <span>
+              <span>{option.label}</span>
+              <small id={`hint-${option.name}`}>{option.hint}</small>
+            </span>
+            <input type="checkbox" name={option.name} checked={option.enabled} aria-label={option.label} aria-describedby={`hint-${option.name}`} />
+          </label>
+        ))}
+      </div>
+      <div class="controls">
+        <button type="reset"><Icon name="reset" size={16} /> Reset to defaults</button>
+        <a href="/reference/#configuration">Configuration reference <Icon name="arrow" size={14} /></a>
+      </div>
+    </form>
+    <div class="preview">
+      <div class="file">
+        <div class="toolbar">
+          <span><Icon name="file" size={18} />config.toml</span>
+          <div class="actions js-only">
+            <CopyButton target="toml" label="Copy TOML" />
+            <button type="button" id="download"><Icon name="download" size={17} />Download</button>
+          </div>
+        </div>
+        <pre><code id="toml">{lines.map(({key, value, section}) => <span class="line">{section && <b>[{section}]</b>}{key && <>{key} = <span class="value" data-key={key}>{value}</span></>}{'\n'}</span>)}</code></pre>
+      </div>
+      <p class="note">Use these settings in <a href="/get-started/#review-the-configuration">step 5 of the guide</a>. Review <code>/etc/pipal-root/config.toml</code> and run <code>pipal-root plan</code>. Turning a switch off leaves existing installations in place.</p>
+      <noscript><a class="text-link" href={repo + '/blob/main/examples/minimal.toml'}>Open the starter configuration</a></noscript>
+    </div>
+  </div>
+</section>
+<script>
+  const form = document.querySelector<HTMLFormElement>('#settings')!
+  const developer = document.querySelector<HTMLInputElement>('#developer')!
+  const message = document.getElementById('name-error')!
+  const toml = document.getElementById('toml')!
+  const download = document.querySelector<HTMLButtonElement>('#download')!
+  const copy = document.querySelector<HTMLButtonElement>('[data-copy-target=toml]')!
+  const toggles = Array.from(form.querySelectorAll<HTMLInputElement>('input[type=checkbox]'))
+  const summary = document.getElementById('preset-summary')!
+  const presets = Array.from(document.querySelectorAll<HTMLButtonElement>('#configuration [data-omit]'), button => {
+    const omit = button.dataset.omit!.split(' ')
+    const enabled = (toggle: HTMLInputElement) => toggle.defaultChecked && !omit.includes(toggle.name)
+    button.addEventListener('click', () => {
+      for (const toggle of toggles) toggle.checked = enabled(toggle)
+      render()
+    })
+    return { button, enabled }
+  })
+
+  function updatePreset() {
+    const match = presets.find(({ enabled }) => toggles.every(toggle => toggle.checked === enabled(toggle)))
+    for (const preset of presets) preset.button.setAttribute('aria-pressed', String(preset === match))
+    const count = toggles.filter(toggle => toggle.checked).length
+    const description = match?.button.dataset.summary ?? `Custom settings · ${count} of ${toggles.length} switches on.`
+    if (summary.textContent !== description) summary.textContent = description
+  }
+
+  function render() {
+    updatePreset()
+    const name = developer.value
+    const valid = name !== 'root' && /^[a-z_][a-z0-9_-]{0,31}$/.test(name)
+    message.hidden = valid
+    developer.setAttribute('aria-invalid', String(!valid))
+    developer.setCustomValidity(valid ? '' : message.textContent!)
+    download.disabled = copy.disabled = !valid
+    for (const token of toml.querySelectorAll<HTMLElement>('[data-key]')) {
+      const control = form.elements.namedItem(token.dataset.key!)
+      if (!(control instanceof HTMLInputElement)) continue
+      token.textContent = control === developer ? (valid ? JSON.stringify(name) : '""') : String(control.checked)
+    }
+  }
+  form.addEventListener('input', render)
+  form.addEventListener('submit', event => event.preventDefault())
+  form.addEventListener('reset', () => requestAnimationFrame(render))
+  window.addEventListener('pageshow', render)
+  download.addEventListener('click', () => {
+    const file = new Blob([toml.textContent!], { type: 'application/toml' })
+    const link = document.createElement('a')
+    link.href = URL.createObjectURL(file)
+    link.download = 'config.toml'
+    link.click()
+    window.setTimeout(() => URL.revokeObjectURL(link.href), 1000)
+  })
+</script>
+<style>
+  .intro { max-width: 36em; margin-top: 1.15rem; font: 400 1.1rem/1.65 var(--reading); }
+  .presets { display: flex; gap: .8rem 1.25rem; align-items: center; flex-wrap: wrap; margin-top: 1.65rem; }
+  .choices { display: grid; grid-template-columns: repeat(3, auto); gap: .5rem; }
+  .choices button {
+    justify-content: center;
+    min-height: var(--control-height);
+    border-radius: .4rem;
+    border: 1px solid var(--edge);
+    padding: .5rem .95rem;
+    font: 560 .9rem/1.35 var(--sans);
+    color: var(--green);
+    text-wrap: balance;
+  }
+  .choices button:hover { border-color: var(--green); background: var(--wash); }
+  .choices button[aria-pressed=true] { background: var(--deep); border-color: var(--deep); color: var(--button-text); }
+  #preset-summary { flex: 1 1 20rem; font-size: .92rem; }
+  .builder {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr);
+    gap: 1rem var(--panel-gap);
+    margin-top: 2rem;
+  }
+  /* Keep the last switch level with the file, even if the note wraps. */
+  form, .preview { grid-row: span 2; display: grid; grid-template-rows: subgrid; min-width: 0; }
+  .fields { display: flex; flex-direction: column; }
+  .name, .switch, .controls, .toolbar, .toolbar span, .actions, button, .controls a { display: flex; align-items: center; gap: .55rem; }
+  .name, .switch, .controls, .toolbar { justify-content: space-between; }
+  .name, .switch { font-weight: 570; border-bottom: 1px solid var(--rule); padding: .88rem 0; line-height: 1.45; }
+  .name { padding-block: .5rem; }
+  input[type=text] {
+    font: 480 1rem/1.5 var(--mono);
+    width: min(48%, 13rem);
+    min-height: var(--control-height);
+    border: 1px solid var(--edge);
+    padding: .5rem var(--control-inset);
+    background: var(--surface);
+    border-radius: .4rem;
+  }
+  #name-error { font-size: .875rem; background: var(--wash); color: var(--ink); padding: .75rem; }
+  .switch { cursor: pointer; flex: auto; }
+  .switch:hover { color: var(--green); }
+  .switch small { display: block; font-size: .87rem; color: var(--muted); font-weight: 420; margin-top: .08rem; }
+  input[type=checkbox] {
+    appearance: none;
+    background: color-mix(in srgb, var(--muted) 74%, var(--paper));
+    width: 2.65rem;
+    height: 1.55rem;
+    border-radius: 1rem;
+    padding: .2rem;
+    margin: 0;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  input[type=checkbox]::before { content: ''; display: block; width: 1.15rem; height: 1.15rem; border-radius: 50%; background: var(--surface); transition: transform .16s; }
+  input:checked { background: var(--green); }
+  input:checked::before { transform: translateX(1.1rem); }
+  .controls { font-size: .87rem; color: var(--green); font-weight: 550; flex-wrap: wrap; align-self: start; }
+  .controls > * { min-height: 2.75rem; }
+  .controls > *:hover { text-decoration: underline; text-underline-offset: .25em; }
+  .file { display: grid; grid-template-rows: auto 1fr; border: 1px solid var(--edge); border-radius: .8rem; overflow: hidden; background: var(--surface); }
+  .toolbar { background: var(--tint); padding: .5rem 1.25rem; border-bottom: 1px solid var(--rule); color: var(--green); }
+  .toolbar > span { font: 530 .87rem/1.5 var(--mono); }
+  .actions button { font-size: .85rem; font-weight: 580; padding: .55rem .75rem; line-height: 1.4; border-radius: .45rem; border: 1px solid var(--edge); }
+  .actions :global(button) { min-height: var(--control-height); min-width: var(--control-height); }
+  .actions button:hover { background: var(--wash); border-color: var(--green); }
+  .actions :global(button:disabled) { opacity: .5; cursor: not-allowed; }
+  pre { align-self: center; padding: 1.5rem; counter-reset: line; font-size: .94rem; line-height: 1.75; overflow-wrap: anywhere; white-space: pre-wrap; }
+  pre code { font: inherit; }
+  .line::before { counter-increment: line; content: counter(line); text-align: right; display: inline-block; width: 1.35rem; margin-right: 1.7rem; color: var(--tree-wood); font-size: .8rem; user-select: none; }
+  .line b { font-weight: 690; color: var(--green); }
+  .value { color: #99451f; }
+  :global([data-theme=dark]) .value { color: #ebac83; }
+  .note { font-size: .92rem; }
+  .note a { color: var(--deep); text-decoration: underline; text-underline-offset: .2em; }
+  :global(.no-js) .builder { grid-template-columns: minmax(0, 36rem); }
+  :global(.no-js) .preview { grid-row: auto; grid-template-rows: auto; gap: 1rem; }
+  @media (max-width: 56rem) {
+    .builder { grid-template-columns: minmax(0, 1fr); row-gap: 1.65rem; }
+    form, .preview { grid-row: auto; grid-template-rows: auto; gap: 1rem; }
+    #preset-summary { flex-basis: 100%; min-height: 3.3em; }
+    pre { line-height: 1.6; }
+    .intro { font-size: 1.015rem; }
+  }
+  @media (max-width: 33rem) {
+    .choices { width: 100%; gap: .35rem; }
+    .choices button { padding-inline: .45rem; font-size: .84rem; }
+    .toolbar { padding: .5rem .7rem; }
+    .toolbar > span { font-size: .8rem; }
+    .actions button { padding: .5rem; font-size: .8rem; }
+    .actions { gap: .1rem; }
+    .controls { font-size: .8rem; gap: .15rem; }
+    .controls > * { gap: .25rem; }
+    pre { padding: 1rem .65rem; font-size: .83rem; }
+    .line::before { margin-right: .9rem; }
+  }
+  @media (max-width: 22rem) {
+    .toolbar > span :global(svg) { display: none; }
+    .toolbar { padding-inline: .5rem; }
+  }
+  @media (forced-colors: active) {
+    .choices button[aria-pressed=true] { border: 3px solid Highlight; }
+    input[type=checkbox] { appearance: auto; }
+    input[type=checkbox]::before { content: none; }
+  }
+</style>

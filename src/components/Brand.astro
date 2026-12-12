@@ -1,0 +1,24 @@
+<a class="brand" href="/" aria-label="Pipal Root home">
+  <img class="light" src="/mark-light.svg" alt="" width="40" height="40" />
+  <img class="dark" src="/mark.svg" alt="" width="40" height="40" />
+  Pipal Root
+</a>
+<style>
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: .55rem;
+    margin-left: -.125rem;
+    color: var(--ink);
+    font: 550 1.75rem/1 var(--serif);
+    font-variation-settings: 'opsz' 26.4;
+    letter-spacing: -.022em;
+    white-space: nowrap;
+  }
+  .dark, :global([data-theme=dark]) .light { display: none; }
+  :global([data-theme=dark]) .dark { display: block; }
+  @media (max-width: 48rem) {
+    .brand { font-size: 1.45rem; gap: .4rem; }
+    .brand img { width: 2.1rem; height: auto; }
+  }
+</style>

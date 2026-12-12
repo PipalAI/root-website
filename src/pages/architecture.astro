@@ -1,0 +1,386 @@
+---
+import Guide from '../layouts/Guide.astro'
+import Snippet from '../components/Snippet.astro'
+import { docs, repo } from '../data/site'
+import firstPlan from '../data/cli/fresh-cloud-plan.txt?raw'
+import repeatPlan from '../data/cli/fresh-cloud-clean-plan.txt?raw'
+
+const sections = [
+  { id: 'overview', title: 'How a command runs' },
+  { id: 'resources', title: 'The resource interface' },
+  { id: 'fd-link', title: 'Following the fd link' },
+  { id: 'lifecycle', title: 'The apply lifecycle' },
+  { id: 'system', title: 'The system boundary' },
+  { id: 'code-map', title: 'Code map' },
+  { id: 'tests', title: 'Testing a change' },
+]
+
+const source = (path: string) => `${repo}/blob/main/${path}`
+const trace = [
+  { symbol: 'root.Main', file: 'root.go', action: 'Pass the arguments, terminal streams and host to the CLI.' },
+  { symbol: 'cli.compose', file: 'internal/cli/compose.go', action: 'Use the configuration to assemble components in order.' },
+  { symbol: 'engine.Inspect', file: 'internal/engine/plan.go', action: 'Visit each resource and ask for its current state.' },
+  { symbol: 'Symlink.Inspect', file: 'internal/resources/symlink.go', action: 'Check the directory and look up the fd entry.' },
+  { symbol: 'system.Facts', file: 'internal/system/system.go', action: 'Read file metadata and, for a link, its destination.' },
+]
+
+const resourceInterface = `type Resource interface {
+    ID() string
+    Inspect(system.Facts) (missing bool, message string, err error)
+    Apply(context.Context, system.System) error
+}`
+
+const linkID = 'core/symlink:/usr/local/bin/fd'
+function fdRow(plan: string) {
+  const row = plan.split('\n').find(line => line.includes(linkID))
+  if (!row) throw new Error(`Missing ${linkID} in the CLI transcript`)
+  return row.trim()
+}
+const states = [
+  {
+    id: 'absent', label: 'No entry', row: fdRow(firstPlan),
+    result: 'After apt installs fd-find, Root checks that /usr/bin/fdfind exists and creates the link.',
+  },
+  {
+    id: 'matching', label: 'Matching link', row: fdRow(repeatPlan),
+    result: 'The destination text matches. Root leaves the link in place. The package row tells you whether fd-find is installed.',
+  },
+  {
+    id: 'occupied', label: 'Another file', row: `present  ${linkID}  /usr/local/bin/fd is occupied by an existing entry. Leaving it alone.`,
+    result: 'The existing file stays in place. Root also preserves a directory or a link pointing somewhere else, even a broken link.',
+  },
+]
+
+const codeMap = [
+  ['Trace a command', 'internal/cli/args.go', 'Find its flags and help text. Follow the dispatch in cli.go.'],
+  ['Change a setting', 'internal/config/schema.go', 'Find the accepted keys and validation rules. The starter lives in config.go.'],
+  ['Add a package', 'internal/components/core.go', 'Check where the package belongs relative to other resources.'],
+  ['Check a download', 'internal/components/pins.go', 'Compare the URL, architecture, digest and files to install.'],
+  ['Understand a home edit', 'internal/components/bashrc.go', 'Follow the PATH block from inspection to the staged update.'],
+  ['Review a health check', 'internal/doctor/doctor.go', 'Find the list of findings and how the command counts them.'],
+  ['Trace a named operation', 'internal/engine/run.go', 'See the shared lock, launch checks and record of the last attempt.'],
+  ['Build an extension', 'root.go', 'Look up the public constructors and the types available to a separate Go module.'],
+]
+---
+<Guide
+  title="Inside the engine"
+  category="Contributor guide"
+  description="Follow one line of a plan through the Go source. See why Root checks the same path more than once and when it leaves a file alone."
+  sections={sections}
+  next={{ href: '/extend/', title: 'Build on Root' }}
+>
+  <section>
+    <h2 id="overview">How a command runs</h2>
+    <p>
+      Ubuntu installs the search tool <code>fd</code> under the name <code>fdfind</code>.
+      Pipal Root gives it the shorter name with a symbolic link. What happens if you
+      already have your own <code>fd</code>? To answer, start at the
+      <a href={source('cmd/pipal-root/main.go')}>entry point</a> and follow the
+      command to the code that checks this path.
+    </p>
+    <figure class="trace">
+      <figcaption><code>pipal-root plan</code> <span>From command to file</span></figcaption>
+      <ol role="list">
+        {trace.map(({ symbol, file, action }, index) => (
+          <li>
+            <span class="node" aria-hidden="true">{index + 1}</span>
+            <a href={source(file)}><code>{symbol}</code></a>
+            <span>{action}</span>
+          </li>
+        ))}
+      </ol>
+    </figure>
+    <p>
+      The result travels back to the engine as one row in the report. Each invocation
+      reads the host again. You can inspect the machine with
+      <a href="/reference/#plan"><code>plan</code></a>, change a file by hand,
+      then run the command again to see the effect.
+    </p>
+    <h3>Why order matters</h3>
+    <p>
+      A <strong>component</strong> groups related tasks. The
+      <a href={source('internal/components/registry.go')}>built-in registry</a>
+      always puts them in the same order. Empty groups disappear from the report.
+    </p>
+    <ol>
+      <li><code>account</code> checks the developer account and can create it with initial SSH keys.</li>
+      <li><code>core</code> installs missing Ubuntu packages before setting up the <code>fd</code> link.</li>
+      <li><code>workbench</code> installs pinned tools and prepares files in the developer’s home.</li>
+      <li><code>baseline</code> handles the selected SSH, firewall, tuning and Tailscale settings.</li>
+      <li><code>docker</code> prepares the machine for rootless Docker when enabled.</li>
+    </ol>
+    <p>
+      A custom build appends its own components in the order passed to <code>root.Main</code>.
+      The engine receives the resulting list. It can inspect every item without knowing
+      how to parse TOML or which packages a component needs.
+    </p>
+  </section>
+
+  <section>
+    <h2 id="resources">The resource interface</h2>
+    <p>
+      A <strong>resource</strong> is one item in that list. A single symbolic link
+      counts as one resource. So does the whole set of core packages. Both implement the
+      same <a href={source('internal/resources/resource.go')}>three Go methods</a>.
+    </p>
+    <Snippet code={resourceInterface} label="Go · internal/resources/resource.go" copyLabel="Copy the Go resource interface" />
+    <dl>
+      <dt><code>ID()</code></dt>
+      <dd>Give the item a stable name. Use that name to match a plan row to progress messages and errors.</dd>
+      <dt><code>Inspect(facts)</code></dt>
+      <dd>Read the host and explain what to do. A true result means there’s work to schedule. An error stops the inspection.</dd>
+      <dt><code>Apply(ctx, system)</code></dt>
+      <dd>Make the approved change. The context lets a running operation respond to cancellation.</dd>
+    </dl>
+    <p>
+      <code>resources.Describe</code> interprets the result for the report.
+      For example, a guard added with <code>Unless</code> can supply a reason to
+      skip the item. The row still appears as <code>present</code>. Turning off a
+      configuration switch removes the corresponding item from the list entirely.
+    </p>
+  </section>
+
+  <section>
+    <h2 id="fd-link">Following the fd link</h2>
+    <p>
+      In <a href={source('internal/components/core.go')}><code>core.go</code></a>,
+      the package list includes <code>fd-find</code>. The next resource requests a
+      link from <code>/usr/local/bin/fd</code> to <code>/usr/bin/fdfind</code>.
+      During the first plan, the target may still be missing.
+    </p>
+    <p>
+      <a href={source('internal/resources/symlink.go')}><code>Symlink.Inspect</code></a>
+      checks the parent directory, then calls <code>Lstat</code> to examine the
+      entry itself. If it finds a link, <code>Readlink</code> gives it the stored
+      destination. Pick a starting state to compare the plan rows.
+    </p>
+    <fieldset class="inspect">
+      <legend>What’s at <code>/usr/local/bin/fd</code>?</legend>
+      {states.map(({ id, label }, index) => (
+        <label><input type="radio" name="fd-path" value={id} checked={index === 0} /> {label}</label>
+      ))}
+      <div aria-live="polite" aria-atomic="true">
+        {states.map(({ id, row, result }) => (
+          <div class="outcome" data-state={id}>
+            <pre><code>{row}</code></pre>
+            <p>{result}</p>
+          </div>
+        ))}
+      </div>
+    </fieldset>
+    <p>
+      A <code>present</code> row means Root will skip the item. The message tells
+      you whether it found the expected link or chose to preserve something else.
+      An unreadable entry is different. Root stops with an inspection error.
+    </p>
+    <h3>What if the path changes?</h3>
+    <p>
+      Imagine a package creates its own <code>fd</code> command between inspection
+      and link creation. The engine checks again and skips the occupied path.
+      <code>Symlink.Apply</code> also checks the path and verifies the target before
+      it calls <a href={source('internal/system/write_linux.go')}><code>SymlinkAtomic</code></a>.
+      If another file arrives at the last moment, link creation fails and
+      leaves that file intact.
+    </p>
+  </section>
+
+  <section>
+    <h2 id="lifecycle">The apply lifecycle</h2>
+    <p>
+      <a href="/reference/#apply"><code>pipal-root apply</code></a> always prepares a
+      fresh plan. The CLI checks the platform, root privileges, installed executable
+      and configuration before calling
+      <a href={source('internal/engine/apply.go')}><code>engine.Apply</code></a>.
+    </p>
+    <ol>
+      <li><strong>Take the lock.</strong> Root checks the log path and prepares the state directory. An active <code>apply</code> or <code>run</code> holds the same lock. A second attempt exits immediately with code 4.</li>
+      <li><strong>Inspect in order.</strong> The engine prints the plan and keeps each pending resource in memory. For owned files it remembers whether the plan allowed a replacement.</li>
+      <li><strong>Confirm pending work.</strong> Declining stops the command before it opens a log. The state directory and lock file can remain on disk.</li>
+      <li><strong>Open a command log.</strong> Root prints the path. Even an apply with no pending work opens a fresh log.</li>
+      <li><strong>Recheck each item.</strong> Skip anything that’s already present. Apply each remaining change in order and stop on the first error.</li>
+      <li><strong>Close the log and release the lock.</strong> On success the CLI prints the next steps for the developer and administrator.</li>
+    </ol>
+    <aside>
+      <strong>Approval has a limit.</strong> Suppose an extension plans to create
+      a settings file. Someone adds a different file there during confirmation.
+      If the new plan would require replacement, Root stops and asks for another
+      review. The <a href={source('internal/engine/approval_test.go')}>approval tests</a>
+      cover changes during confirmation and after the final recheck.
+    </aside>
+    <p>
+      Earlier successful changes survive a later failure. On retry, the next
+      inspection picks up what’s already there. For a broken connection or failed
+      package install, follow the <a href="/recovery/#interrupted">recovery steps</a>
+      before retrying.
+    </p>
+  </section>
+
+  <section>
+    <h2 id="system">The system boundary</h2>
+    <p>
+      Root keeps operating system calls in <code>internal/system</code>. The
+      <a href={source('internal/system/system.go')}>two interfaces</a> let
+      an inspection and a write see different parts of the same host.
+    </p>
+    <table aria-label="Host access through the two Go interfaces">
+      <thead><tr><th scope="col">Interface</th><th scope="col">What code can do</th></tr></thead>
+      <tbody>
+        <tr><th scope="row"><code>Facts</code></th><td>Read files and metadata, look up accounts, measure free space and run permitted queries.</td></tr>
+        <tr><th scope="row"><code>System</code></th><td>Use all of <code>Facts</code>, then take a lock, create a link, write a file or run an approved command.</td></tr>
+      </tbody>
+    </table>
+    <p>
+      The CLI wraps the host with <code>NewReadOnly</code> for inspection. This
+      matters in Go because code receiving an interface can use a type assertion
+      to ask for more methods. The wrapper exposes only observations. It also
+      checks the program and arguments before forwarding a query.
+    </p>
+    <p>
+      Root runs built-in commands with a fixed list of arguments. Work in a
+      developer’s home goes through <code>DevQuery</code> and <code>DevRun</code>
+      as that account. The <a href="/security/">security guide</a> explains
+      how Root handles permissions, external software and SSH access.
+    </p>
+    <h3>One interface, two hosts</h3>
+    <p>
+      On Linux the implementation reads real files and runs commands. Tests can
+      use <a href={source('internal/system/systemtest/fake.go')}><code>systemtest.Fake</code></a>
+      to supply files, accounts and command results in memory. Its
+      <code>Mutations()</code> method lists writes and privileged actions.
+      That gives tests a way to catch a plan that prints the right answer but
+      accidentally changes the host.
+    </p>
+  </section>
+
+  <section>
+    <h2 id="code-map">Code map</h2>
+    <p>Each link opens the relevant Go source in the <a href={repo}>Pipal Root repository</a>.</p>
+    <table class="map" aria-label="Source files for common changes">
+      <thead><tr><th scope="col">Task</th><th scope="col">Where to start</th></tr></thead>
+      <tbody>
+        {codeMap.map(([task, path, tip]) => (
+          <tr><th scope="row">{task}</th><td><a href={source(path)}><code>{path}</code></a><br />{tip}</td></tr>
+        ))}
+      </tbody>
+    </table>
+    <p>
+      When a change affects the plan, check the
+      <a href={source('stock_ids_test.go')}>list of built-in IDs</a> and the
+      <a href={docs('architecture.md#component-registry')}>component registry</a>.
+      The repository tests check that both stay in sync with the code.
+    </p>
+  </section>
+
+  <section>
+    <h2 id="tests">Testing a change</h2>
+    <p>
+      From a checkout of <code>pipal-root</code>, use Go 1.27 or newer to run
+      the tests for the link. These run against an in-memory host and need no
+      root access.
+    </p>
+    <Snippet label="Repository root · link tests" copyLabel="Copy the link tests command"
+      code="go test ./internal/resources -run '^TestLink' -v" />
+    <p>
+      The <a href={source('internal/resources/core_test.go')}>link tests</a>
+      cover a missing path, a matching link, four kinds of occupied path and
+      failures while reading or creating the link. Check that inspection records
+      no writes and an existing entry survives unchanged.
+    </p>
+    <h3>Reproduce a partial failure</h3>
+    <p>
+      The <a href={source('internal/engine/engine_test.go')}>retry test</a> asks
+      Root to create three files. It forces the write to <code>b</code> to fail,
+      then edits <code>a</code> before trying again. The second apply writes only
+      <code>b</code> and <code>c</code>. The edit to <code>a</code> survives.
+    </p>
+    <Snippet label="Repository root · retry test" copyLabel="Copy the retry test command"
+      code="go test ./internal/engine -run '^TestApplyFailureAndRetryFromLiveState$' -v" />
+    <p>
+      For a wider change, run the <a href={source('CONTRIBUTING.md')}>contributor checks</a>.
+      The <a href={source('tests/integration/README.md')}>integration runner</a>
+      creates disposable guests for tests that need real package installs,
+      accounts or system services.
+    </p>
+  </section>
+</Guide>
+
+<style>
+  .trace, .inspect {
+    margin: 1.6rem 0;
+    min-inline-size: 0;
+    border: 1px solid var(--edge);
+    border-radius: .65rem;
+    background: var(--surface);
+    font: 440 .94rem/1.55 var(--sans);
+  }
+  .trace figcaption {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: .5rem;
+    border-bottom: 1px solid var(--rule);
+    padding: .9rem 1.25rem;
+    color: var(--muted);
+    background: var(--tint);
+    border-radius: .65rem .65rem 0 0;
+  }
+  .trace figcaption code { font-size: 1em; }
+  .trace ol { list-style: none; margin: 0; padding: 1.35rem 1.25rem; }
+  .trace li {
+    position: relative;
+    margin: 0;
+    padding: 0 0 1.25rem;
+    display: grid;
+    grid-template-columns: 2rem 9.5rem 1fr;
+    gap: .9rem;
+    align-items: baseline;
+  }
+  .trace li:last-child { padding-bottom: 0; }
+  .trace li:not(:last-child)::before {
+    content: '';
+    position: absolute;
+    left: 1rem;
+    top: 2rem;
+    bottom: 0;
+    border-left: 1px solid var(--tree-wood);
+  }
+  .node {
+    width: 2rem;
+    height: 2rem;
+    display: grid;
+    place-items: center;
+    background: var(--wash);
+    color: var(--deep);
+    border: 1px solid var(--tree-wood);
+    border-radius: 50%;
+    font: 570 .8rem var(--mono);
+  }
+  .inspect { padding: .6rem 1.25rem 1.15rem; }
+  .inspect legend { font-weight: 590; color: var(--ink); padding: 0 .4rem; margin-left: -.4rem; }
+  .inspect label { display: inline-flex; align-items: center; gap: .4rem; min-height: 2.5rem; margin-right: 1.3rem; cursor: pointer; }
+  .inspect input { margin: 0; width: 1rem; height: 1rem; cursor: pointer; accent-color: var(--deep); }
+  .outcome pre {
+    border-radius: .4rem;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    margin: .5rem 0 .9rem;
+    padding: 1rem;
+    color: var(--console-text);
+    background: var(--console);
+  }
+  .outcome code { font: inherit; }
+  .outcome p { margin: 0; }
+  .inspect:has(:checked) .outcome { display: none; }
+  .inspect:has([value="absent"]:checked) [data-state="absent"],
+  .inspect:has([value="matching"]:checked) [data-state="matching"],
+  .inspect:has([value="occupied"]:checked) [data-state="occupied"] { display: block; }
+  .map th:first-child { width: 30%; }
+  @media (max-width: 43rem) {
+    .trace ol, .trace figcaption { padding: 1rem; }
+    .trace li { grid-template-columns: 2rem 1fr; gap: .15rem .8rem; }
+    .trace li > span:last-child { grid-column: 2; }
+    .inspect { padding-inline: 1rem; }
+    .inspect label { margin-right: .8rem; }
+  }
+</style>

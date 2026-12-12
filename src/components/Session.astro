@@ -1,0 +1,117 @@
+---
+import Icon from './Icon.astro'
+import Server from './Server.astro'
+const steps = [
+  {
+    time: '9 AM', title: 'Start a test run',
+    text: 'Connect over SSH as the developer. Open a named terminal session, change to your project directory and start the test suite.',
+  },
+  {
+    time: 'Noon', title: 'Leave it running',
+    text: 'Detach from the session and log out. Your laptop can go to sleep while the server keeps running the tests.',
+  },
+  {
+    time: '4 PM', title: 'Read the results',
+    text: 'Log in from another computer with the same developer account. Reattach to the session to read the output and rerun a failed test.',
+  },
+]
+---
+<section class="wrap section" id="sessions" aria-labelledby="sessions-title">
+  <div class="intro">
+    <div>
+      <p class="eyebrow">A day on your server</p>
+      <h2 id="sessions-title">Close the laptop.<br /><em>Keep the shell.</em></h2>
+    </div>
+    <p>Pipal Root sets up your developer account and installs <a href="/daily-use/#sessions">herdr-core</a>. That tool keeps a terminal session running on the server when you disconnect.</p>
+  </div>
+  <ol role="list">
+    {steps.map(({title, time, text}, index) =>
+      <li>
+        <div class="picture">
+          <svg aria-hidden="true" viewBox="0 0 200 136" fill="none" stroke-linejoin="round" stroke-linecap="round">
+            <ellipse cx="100" cy="120" rx="96" ry="6" fill="var(--tree-wood)" opacity=".18" />
+            {index === 1 ?
+              <g transform="translate(96 119) scale(.56)">
+                <Server mesh="session-mesh"/>
+                <g transform="translate(86 -106) scale(1.16)" stroke="#43684f">
+                  <circle r="56" fill="#faf7f0" stroke-width="7" />
+                  <circle r="44" stroke="#9eb59b" stroke-width="4" stroke-dasharray="2 21.038" />
+                  <path d="M0 -34V0L-2 -23" stroke-width="6" />
+                  <circle r="6" fill="#43684f" />
+                </g>
+              </g>
+              :
+              <g>
+                <rect x="25" y="20" width="150" height="94" rx="7" fill="#43684f"/>
+                <rect x="30" y="26" width="140" height="83" rx="4" fill="#1f3628"/>
+                <circle cx="100" cy="23" r="1.3" fill="#b1cfa7"/>
+                <path d="M26 107H174L194 116H6Z" fill="#adbf9f"/>
+                <path d="M6 116H194Q193 122 183 122H17Q7 122 6 116Z" fill="#45694e" />
+                <path d="M81 116l4 -4h30l4 4" fill="#648766"/>
+                <g stroke="#b5d89f" stroke-width="3">
+                  <path d="M44 44l6 5-6 5m12-1h13" />
+                  {index === 0 ? <>
+                    <path d="M48 69h37m7 0h19m6 0h24M48 81h18m7 0h30" opacity=".62"/>
+                    <rect x="111" y="75" width="4" height="8" fill="#b5d89f"/>
+                  </> : <>
+                    <path d="M48 69h37m7 0h19M48 81h18m7 0h30" opacity=".62"/>
+                    <circle cx="143" cy="69" r="16" fill="#8eb584" stroke="none" />
+                    <path d="M136 69l5 5 9-10" stroke="#1f3628" />
+                  </>}
+                </g>
+                {index === 2 && <g stroke="var(--tree-wood)" stroke-width="2.5">
+                  <path d="M178 14l6-8m0 15 11-4m-10 14 9 1"/>
+                </g>}
+              </g>
+            }
+          </svg>
+        </div>
+        <h3><span>{time}</span>{title}</h3>
+        <p>{text}</p>
+      </li>
+    )}
+  </ol>
+  <div class="foot">
+    <p>Disconnecting leaves the shell alive. A server reboot ends it.</p>
+    <a class="text-link" href="/daily-use/#sessions">Try a persistent terminal session <Icon name="arrow" size={16} /></a>
+  </div>
+</section>
+<style>
+  section { padding-top: clamp(2.5rem, 4vw, 4.25rem); }
+  .intro, .foot { display: flex; gap: 2rem; justify-content: space-between; align-items: end; }
+  .intro > p { max-width: 47%; font: 400 1.12rem/1.7 var(--reading); }
+  ol { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: clamp(1.6rem,4vw,4.6rem); margin-top: 2.4rem; }
+  li { display: flex; flex-direction: column; }
+  .picture { position: relative; margin-bottom: 1.4rem; }
+  .picture svg { width: clamp(8.5rem, 13vw, 11rem); margin: auto; }
+  li:not(:last-child) .picture::after {
+    content: '';
+    position: absolute;
+    border-top: 1px dashed var(--tree-wood);
+    width: 56%;
+    left: 79%;
+    top: 58%;
+    opacity: .8;
+  }
+  h3 { font-size: clamp(1.45rem,2vw,1.8rem); }
+  h3 span { display: block; color: var(--green); font: 550 .8rem/1.3 var(--mono); margin-bottom: .5rem; }
+  li p { margin-top: .9rem; }
+  .intro a { color: var(--green); text-decoration: underline; text-underline-offset: .2em; }
+  .foot { margin-top: 2rem; border-top: 1px solid var(--rule); padding-top: 1.5rem; align-items: center; flex-wrap: wrap; gap: .75rem; font-size: .94rem; }
+  @media (max-width: 57rem) {
+    .intro { display: block; }
+    .intro > p { margin-top: 1rem; max-width: 36rem; font-size: 1.05rem; }
+    ol { display: block; margin-top: 2rem; }
+    li { display: grid; align-items: center; grid-template-columns: 25% auto; column-gap: 8%; border-top: 1px solid var(--rule); padding-block: 1.8rem; }
+    .picture { grid-row: 1 / 3; margin: 0; }
+    .picture svg { max-width: 100%; }
+    li:not(:last-child) .picture::after { display: none; }
+    .foot { margin-top: .75rem; display: grid; }
+  }
+  @media (max-width: 34rem) {
+    li { grid-template-columns: auto 24%; column-gap: 5%; padding-block: 1.45rem; }
+    .picture { grid-column: 2; grid-row: 1; }
+    h3 { grid-column: 1; grid-row: 1; }
+    li p { grid-column: 1 / -1; font-size: .96rem; }
+  }
+</style>

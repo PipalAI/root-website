@@ -1,0 +1,94 @@
+---
+import Guide from '../layouts/Guide.astro'
+import Snippet from '../components/Snippet.astro'
+import { docs, repo } from '../data/site'
+
+const sections = [
+  { id: 'accounts', title: 'Two accounts' },
+  { id: 'keys', title: 'Which SSH keys get copied' },
+  { id: 'access', title: 'Changes to remote access' },
+  { id: 'trust', title: 'Checks before a write' },
+  { id: 'downloads', title: 'Software you trust' },
+  { id: 'files', title: 'Existing files and data' },
+  { id: 'secrets', title: 'Secrets and logs' },
+  { id: 'operator', title: 'What stays with you' },
+]
+---
+<Guide
+  title="Security and trust"
+  category="Administration"
+  description="Pipal Root assumes one person controls the server. Follow a first setup to see which account makes each change, where the keys go and what to check before you disconnect."
+  sections={sections}
+  next={{ href: '/recovery/', title: 'Operations and recovery' }}
+>
+  <h2 id="accounts">Two accounts</h2>
+  <p>Use <code>root</code> for administration and a separate account for <a href="/daily-use/">daily work</a>. The examples call that account <code>dev</code>. The distinction matters when a tool, an editor plugin or an agent runs code from a project. It can read the files and credentials available to the account that launched it.</p>
+  <dl>
+    <dt>The administrator</dt>
+    <dd>Installs Pipal Root, writes the configuration and approves changes. Package installs, system settings and root-owned files need this authority. Run <a href="/reference/#doctor"><code>doctor</code></a> here to include the root SSH and developer sudo checks.</dd>
+    <dt>The developer</dt>
+    <dd>Owns the projects, terminal sessions and tools in the home directory. With <code>machine.create_developer = true</code>, apply can create a missing account with a private primary group, a locked password and Bash. Root grants no sudo privileges. An existing account keeps its group memberships and any sudo access it already has.</dd>
+  </dl>
+  <p>Even when you start <code>apply</code> as root, the built-in home setup runs through <code>runuser</code> as the developer. Root checks the account again before each command. A link in the home directory therefore gives that command only the developer’s own filesystem permissions.</p>
+
+  <h2 id="keys">Which SSH keys get copied</h2>
+  <p>When apply creates the developer, it can copy eligible public keys from root’s configured <code>authorized_keys</code> or <code>authorized_keys2</code> file. Review the keys authorized for root before you approve the plan. More than one person may hold a matching private key.</p>
+  <ol>
+    <li>Root checks the effective SSH policy, the trusted root home and the configured key paths. The plan identifies eligible keys by type and count.</li>
+    <li>Only supported plain public keys qualify. Root skips lines with restrictions such as <code>from=</code> or <code>command=</code> so a restricted key never becomes an unrestricted copy. It drops comments and removes duplicates.</li>
+    <li>The developer account must be able to create a new <code>~/.ssh</code> directory with mode <code>0700</code>. An existing entry there stops automatic setup. Otherwise Root creates <code>authorized_keys</code> as the developer with mode <code>0600</code>.</li>
+  </ol>
+  <aside><strong>Key copying happens once.</strong> Root leaves an existing account’s keys alone. A later apply won’t recreate a key you removed. If you revoke a key that you previously copied, review both accounts separately.</aside>
+
+  <h2 id="access">Changes to remote access</h2>
+  <p>The <a href="/reference/#configuration">starter configuration</a> turns on both changes below. Omitting a switch leaves it off. Read the corresponding rows in <code>pipal-root plan</code> before accepting them.</p>
+  <h3>SSH logins</h3>
+  <p>With <code>baseline.ssh</code>, Root first checks that SSH permits root key access and finds a qualifying key. If those checks fail, it leaves the policy alone and explains why. It also preserves an existing file at the intended path.</p>
+  <p>On a qualifying host, Root checks the proposed settings, adds a file under <code>/etc/ssh/sshd_config.d/</code> and reloads SSH. The file restricts root to key access and disables password authentication, keyboard-interactive authentication and X11 forwarding. Earlier settings can take precedence. Root checks the effective password and keyboard-interactive settings for root after the reload.</p>
+  <h3>Incoming connections</h3>
+  <p>With <code>baseline.firewall</code>, Root allows detected SSH ports before enabling UFW. It skips activation if it cannot find an SSH port or the configured incoming policy differs from the expected deny policy. An enabled firewall keeps its rules. Existing allow rules can still expose a service.</p>
+  <p><strong>Keep the original root session open.</strong> Retain access to your provider’s rescue console. From a second terminal, replace the example address and test both connections using your intended keys.</p>
+  <Snippet
+    label="Local · second terminal"
+    copyLabel="Copy SSH login checks"
+    code={`ssh dev@203.0.113.10 id -un
+ssh root@203.0.113.10 id -un`}
+  />
+  <p>Expect <code>dev</code> followed by <code>root</code>. If either connection fails, follow the <a href="/recovery/#access">access checks</a> from the session you kept open. Test any private service separately. A successful SSH login tells you nothing about other ports.</p>
+
+  <h2 id="trust">Checks before a write</h2>
+  <p>The stock <code>plan</code>, <code>status</code> and <code>doctor</code> commands inspect the host without writing to it. A successful inspection can still leave a problem for the next write. For example, <code>doctor</code> warns about an untrusted configuration while <code>apply</code> refuses to use it.</p>
+  <p>Before <code>apply</code>, <code>secret</code> or a custom <code>run</code> can proceed, Root checks the platform, systemd and the caller’s root privileges. It verifies the running executable and the resolved configuration file. Both files and the directories leading to them must belong to root and deny writes to the group and everyone else. This is why the <a href="/get-started/">installation guide</a> stages files under <code>/root</code>.</p>
+  <p>Apply and named operations share a lock. A second one exits with code <code>4</code> while the first is running. Apply takes that lock before asking you to confirm. Declining can leave the state directory and lock file in place. After confirmation, apply checks each pending item again before changing it.</p>
+
+  <h2 id="downloads">Software you trust</h2>
+  <table aria-label="Software sources and trust decisions">
+    <thead><tr><th scope="col">Source</th><th scope="col">What to verify</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">Pipal Root</th><td>The pre-release archives are unsigned. Build a checkout you trust. Compare the server’s SHA-256 with the checksum printed on your build machine before unpacking.</td></tr>
+      <tr><th scope="row">Workbench tools</th><td>The plan shows each direct download URL and <a href={docs('workbench.md')}>pinned digest</a>. Root checks the bytes before unpacking. The developer runs the tools. A matching digest still depends on the original release being trustworthy.</td></tr>
+      <tr><th scope="row">Apt packages</th><td>Apt checks signed repository metadata and package checksums. The Docker and Tailscale switches can each add a vendor source with its own embedded signing key. Package installation scripts run as root.</td></tr>
+      <tr><th scope="row">Developer tools</th><td><code>mise install</code> and the first launch of Neovim download additional code as the developer. Review your runtime and plugin choices separately.</td></tr>
+    </tbody>
+  </table>
+  <p>The <a href="/daily-use/#containers">rootless Docker setup</a> masks the system Docker and containerd units before package installation. You finish the setup as the developer. If you enable Tailscale, its daemon runs as root and you decide when to join the network.</p>
+
+  <h2 id="files">Existing files and data</h2>
+  <p>The built-ins create missing items and preserve existing configuration files with two exceptions. With <code>shell.path_block</code>, apply can add a marked PATH block to a suitable developer-owned <code>~/.bashrc</code> and set its mode to <code>0600</code>. With the firewall switch, UFW writes its own rules and state files.</p>
+  <p>Read the explanation beside a <code>present</code> row. Sometimes it means Root found an existing item and left it alone. Disabling a switch later skips that work on future runs. It leaves earlier changes in place.</p>
+  <aside><strong>Custom builds can replace files.</strong> An extension can declare a path it owns. A regular file there with root as owner and group and a single link may be replaced if the content or mode differs. That metadata cannot tell you who originally created the file. Review the <a href="/extend/#component">component source</a> and its planned replacements.</aside>
+
+  <h2 id="secrets">Secrets and logs</h2>
+  <p>Keep credentials out of TOML, command arguments and terminal output. The default configuration is readable by other users. Use <a href="/reference/#secret"><code>secret</code></a> with input from a protected file or a process that supplies the value securely.</p>
+  <Snippet label="Server · root" copyLabel="Copy secret storage example" code="pipal-root secret app-token < /root/app-token.input" />
+  <p>This example assumes you already have a root-only input file. Root stores the exact bytes, including a trailing newline, at <code>/etc/pipal-root/secrets/app-token</code> with mode <code>0600</code>. Filesystem permissions protect the value. The command validates the host and configuration before reading input and opens no command log.</p>
+  <p>Apply logs command arguments under <code>/var/lib/pipal-root/logs/</code>. It leaves out standard input and command output. Root filters recognized credentials in its own messages, but <a href="/extend/#scripts">custom actions</a> inherit the terminal streams directly. Anything they print can reach your terminal or a service journal.</p>
+
+  <h2 id="operator">What stays with you</h2>
+  <ul>
+    <li>Protect the build machine, administrator keys and provider account. Root relies on all three. It cannot defend against a compromised administrator or provider.</li>
+    <li>Keep private applications on loopback and use an <a href="/daily-use/#preview">SSH tunnel</a> for previews. Verify network access from another machine after changing the firewall.</li>
+    <li>Review <a href="/recovery/#checks">health checks</a>, schedule reboots and <a href="/recovery/#backups">test your own backups</a>. Apply provides no rollback.</li>
+  </ul>
+  <p>See the <a href={docs('security.md')}>full security model</a> for executable paths, timeouts and file checks. For a suspected vulnerability, follow the <a href={repo + '/blob/main/SECURITY.md'}>security policy</a> and keep exploit details out of public issues.</p>
+</Guide>

@@ -1,0 +1,177 @@
+---
+import Guide from '../layouts/Guide.astro'
+import Snippet from '../components/Snippet.astro'
+import { docs, repo } from '../data/site'
+
+const sections = [
+  { id: 'example', title: 'The webapp example' },
+  { id: 'component', title: 'Read the component' },
+  { id: 'scripts', title: 'Follow the scripts' },
+  { id: 'build', title: 'Test and build' },
+  { id: 'install', title: 'Install alongside Root' },
+  { id: 'apply', title: 'Plan and apply' },
+  { id: 'operation', title: 'Run an operation' },
+  { id: 'customize', title: 'Write your own component' },
+]
+const source = repo + '/blob/main/examples/webapp/'
+const setup = String.raw`root.Script{
+    Kind:    "setup",
+    Name:    "git-init",
+    As:      "developer",
+    Timeout: time.Minute,
+    Summary: "Initialize the local webapp Git repository",
+    Body:    "#!/bin/sh\nexec /usr/bin/git init --quiet -- projects/webapp\n",
+    Check:   "#!/bin/sh\ntest -f projects/webapp/.git/HEAD\n",
+},`
+const component = String.raw`package main
+
+import "github.com/PipalAI/pipal-root"
+
+func main() {
+    root.Main(workspace)
+}
+
+func workspace(cfg root.Config) root.Component {
+    return root.Component{
+        Name: "workspace",
+        Resources: []root.Resource{
+            root.DeveloperDir(cfg.Developer, "projects/webapp"),
+            root.DeveloperFile(cfg.Developer, "projects/webapp/README", "Read me.\n"),
+        },
+    }
+}`
+---
+<Guide
+  title="Build on Root"
+  category="Development"
+  description="Compile your own Pipal Root binary. Start with the webapp example to install PostgreSQL and Redis, initialize a repository as the developer and run a named operation."
+  sections={sections}
+>
+  <h2 id="example">The webapp example</h2>
+  <p>Root reads machine settings from TOML. To add behavior, write a Go component and compile it into a separate executable. That executable runs the built-ins first, then your components in the order you register them. The configuration, lock and logs are shared with the standard binary.</p>
+  <p>Start at the top of a trusted <a href={repo}>Pipal Root checkout</a> with Go 1.27 or newer. The <a href={source + 'go.mod'}>example module</a> points to the surrounding checkout, so you can test it without publishing a module or installing anything on a server.</p>
+  <Snippet label="Local · Pipal Root checkout" code="cd examples/webapp" />
+  <aside><strong>Use a disposable server for the installation.</strong> The example installs real database packages and systemd units. For the server steps, start with an Ubuntu Server 26.04 LTS amd64 machine you’ve set up using <a href="/get-started/">Get started</a>. Keep the root session and provider console available.</aside>
+
+  <h2 id="component">Read the component</h2>
+  <p>Open <a href={source + 'main.go'}>main.go</a>. The entry point passes <code>webapp</code> to <code>root.Main</code>. Root calls <code>webapp</code> with the configuration and gets a named component back. Its first three resources describe the packages, a file for the administrator and a directory for the developer.</p>
+  <Snippet
+    label="main.go · first three resources"
+    copyLabel="Copy the three webapp resources"
+    code={String.raw`root.AptPackages("postgresql", "redis-server"),
+root.RootFile("/etc/webapp.conf", "mode=dev\n"),
+root.DeveloperDir(cfg.Developer, "projects/webapp"),`}
+  />
+  <dl>
+    <dt>root.AptPackages</dt>
+    <dd>Requests missing packages through apt. Inspect the <code>webapp/apt-packages</code> row in the plan to see what this host needs.</dd>
+    <dt>root.RootFile</dt>
+    <dd>Creates <code>/etc/webapp.conf</code> with mode <code>0644</code> when the path is free. If an administrator has already written the file, that content stays in place.</dd>
+    <dt>root.DeveloperDir</dt>
+    <dd>Resolves the relative path inside the configured developer’s home. It runs as that account, so the developer owns the new directory from the start.</dd>
+  </dl>
+  <p>Later in the example, <code>root.OwnedFile</code> declares a helper at <code>/usr/local/lib/webapp/check</code>. The component needs to update this file when the helper changes. That makes it different from the administrator’s configuration. Reserve owned paths carefully and review <a href="/security/#files">which files Root can replace</a>.</p>
+
+  <h2 id="scripts">Follow the scripts</h2>
+  <p>The next resource turns the empty directory into a Git repository. The check looks for Git’s <code>HEAD</code> file. When it’s missing, apply runs the action in the developer’s home and repeats the check.</p>
+  <Snippet label="main.go · webapp/git-init" copyLabel="Copy the Git setup declaration" code={setup} />
+  <p>Each script has a qualified name, an execution identity and a timeout. Apply installs the compiled bodies as root-owned files. The script kind determines when the code runs.</p>
+  <table aria-label="Script kinds in the webapp example">
+    <thead><tr><th scope="col">Kind</th><th scope="col">Example</th><th scope="col">When it runs</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">Setup</th><td><code>webapp/git-init</code></td><td>Apply runs the action only when its check reports an unmet condition. The check must pass afterwards.</td></tr>
+      <tr><th scope="row">Check</th><td><code>webapp/secret-ready</code></td><td>Status checks the secret’s file and directory metadata. A missing secret needs your attention. Apply cannot supply it.</td></tr>
+      <tr><th scope="row">Operation</th><td><code>webapp/echo</code></td><td>Apply publishes the script. An explicit <code>run</code> starts it as the developer and records the latest result.</td></tr>
+    </tbody>
+  </table>
+  <p>Keep checks silent, read-only and noninteractive. They receive closed standard input. Return <code>0</code> for a satisfied condition and <code>1</code> for a known unmet condition. An unexpected exit stops inspection. Root cannot prove what your scripts do, so review their subprocesses too.</p>
+
+  <h2 id="build">Test and build</h2>
+  <p>Run the tests inside the example module. The parent repository’s test command skips this separate Go module.</p>
+  <Snippet label="Local · examples/webapp" copyLabel="Copy webapp test command" code="go test ./..." />
+  <p><a href={source + 'main_test.go'}>The resource tests</a> check that the file survives a later edit and that the developer owns the directory. <a href={source + 'lifecycle_test.go'}>The lifecycle test</a> runs the CLI against a fake Ubuntu host. It checks that plan and status make no writes, a repeat apply leaves Git alone and a failed operation remains visible until a successful run.</p>
+  <p>After the tests pass, build a static Linux binary for amd64. You can cross-compile from macOS or Linux.</p>
+  <Snippet
+    label="Local · examples/webapp"
+    copyLabel="Copy cross-compilation command"
+    code="CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -o webapp-root ."
+  />
+  <p>Record the SHA-256 digest on your build machine. Use <code>shasum -a 256 webapp-root</code> on macOS or <code>sha256sum webapp-root</code> on Linux. Keep it for the next step.</p>
+
+  <h2 id="install">Install alongside Root</h2>
+  <p>Replace the example address with your test server’s address. Transfer the binary to a private staging directory under the root account.</p>
+  <Snippet label="Local · examples/webapp" copyLabel="Copy webapp transfer commands" code={`ssh root@203.0.113.10 'install -d -m 0700 /root/webapp-build' &&
+scp webapp-root root@203.0.113.10:/root/webapp-build/`} />
+  <p>In the root session, calculate the digest on the server. Stop if it differs from the one you recorded locally.</p>
+  <Snippet label="Server · root" copyLabel="Copy binary checksum command" code="sha256sum /root/webapp-build/webapp-root" />
+  <p>Use a separate command name so the standard <code>pipal-root</code> launcher stays intact. For a first install, check that <code>/usr/local/bin/webapp-root</code> is free before running the following commands.</p>
+  <Snippet label="Server · root" copyLabel="Copy webapp installation commands" code={`install -o root -g root -m 0755 /root/webapp-build/webapp-root /usr/local/bin/webapp-root &&
+webapp-root version`} />
+  <p>Look for <code>Extra components: webapp</code> in the output. If you later invoke the standard binary, it will only see the built-in resources.</p>
+
+  <h2 id="apply">Plan and apply</h2>
+  <p>The example uses the same <a href="/reference/#configuration">configuration</a> as the machine you set up earlier. Review the entire plan, including any pending changes to the built-ins. The example’s resource identifiers begin with <code>webapp/</code>.</p>
+  <Snippet label="Server · root" copyLabel="Copy webapp plan command" code="webapp-root plan" />
+  <p>Expect the Git setup, a helper, script files and two systemd units. The helper gets a shell syntax check after publication. Each new unit triggers <code>systemctl daemon-reload</code>. Starting or enabling the hourly timer is your decision. If you’re ready to make those changes, run apply and confirm its plan.</p>
+  <Snippet label="Server · root" copyLabel="Copy webapp apply command" code="webapp-root apply" />
+  <p>Now compare two reports. The extra lines below print the exit code immediately after each command.</p>
+  <Snippet label="Server · root" copyLabel="Copy plan and status checks" code={`webapp-root plan --exit-code
+echo "$?"
+webapp-root status --exit-code
+echo "$?"`} />
+  <p>On a fresh setup with no webapp secret, a completed plan returns <code>0</code> while status returns <code>10</code>. Root has installed the declared files, but the <code>webapp/secret-ready</code> check still reports an unhealthy state. Repeating apply cannot fix a missing credential.</p>
+
+  <h2 id="operation">Run an operation</h2>
+  <p>If you have a protected, root-only input file at the path below, use it to supply the example secret. The <a href="/reference/#secret">secret command</a> stores the bytes from standard input. The example checks the resulting file’s metadata without reading its contents.</p>
+  <Snippet label="Server · root" copyLabel="Copy webapp secret command" code="webapp-root secret webapp-token < /root/webapp-token.input" />
+  <p>You can run the echo operation even if you skip the secret. Use public sample input. The operation copies everything it receives to standard output. Root sends its own messages to standard error.</p>
+  <Snippet label="Server · root" copyLabel="Copy echo operation and status check" code={String.raw`printf 'hello\n' | webapp-root run webapp/echo
+webapp-root status --exit-code`} />
+  <p>Look for <code>hello</code> and then <code>exit=0</code> on the <code>webapp/echo</code> row. Once the secret check and all other checks pass, status returns <code>0</code>. A failed operation stays on record through an apply. A successful rerun replaces that result.</p>
+  <aside><strong>If the script changes</strong> Root refuses to run a body that differs from the compiled declaration. Review the new plan and apply it before retrying the operation. If an attempt has no recorded exit, <a href="/recovery/#interrupted">check for unfinished work</a> first.</aside>
+
+  <h2 id="customize">Write your own component</h2>
+  <p>For a smaller project, start a separate module beside your <code>pipal-root</code> checkout. This example adds a directory and a starter README. A developer can edit that file afterwards without losing the edit on the next apply.</p>
+  <Snippet label="Local · parent of pipal-root" copyLabel="Copy Go module setup commands" code={`mkdir workspace-root && cd workspace-root &&
+go mod init example.com/workspace-root &&
+go mod edit -require=github.com/PipalAI/pipal-root@v0.0.0 -replace=github.com/PipalAI/pipal-root=../pipal-root`} />
+  <p>Save this as <code>main.go</code>. Give the component a unique, stable name. Its factory must also accept an empty configuration because Root calls it while validating declarations.</p>
+  <Snippet label="workspace-root/main.go" code={component} />
+  <h3>Test the developer’s edit</h3>
+  <p>Save this test beside the program as <code>main_test.go</code>. It creates the workspace on a fake host, changes the README and checks whether Root would schedule another write.</p>
+  <Snippet label="workspace-root/main_test.go" code={String.raw`package main
+
+import (
+    "context"
+    "testing"
+
+    "github.com/PipalAI/pipal-root"
+    "github.com/PipalAI/pipal-root/testsupport"
+)
+
+func TestEditedReadme(t *testing.T) {
+    host := testsupport.Ubuntu()
+    items := workspace(root.Config{Developer: "dev"}).Resources
+    for _, item := range items {
+        if err := item.Apply(context.Background(), host); err != nil {
+            t.Fatal(err)
+        }
+    }
+
+    file := host.Nodes["/home/dev/projects/webapp/README"]
+    if file == nil || file.UID != 1000 {
+        t.Fatal("expected a developer-owned README")
+    }
+    file.Data = "Local edits\n"
+    host.Calls = nil
+    pending, message, err := items[1].Inspect(host)
+    if err != nil || pending || len(host.Mutations()) != 0 {
+        t.Fatal(message, err, host.Mutations())
+    }
+}`} />
+  <Snippet label="Local · workspace-root" copyLabel="Copy module, test and build commands" code={`go mod tidy &&
+go test ./... &&
+CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -o workspace-root .`} />
+  <p>This gives you a separate <code>workspace-root</code> executable. To exercise the full CLI on the fake host, pass <code>workspace</code> to <code>testsupport.Run</code> as the example’s lifecycle test does with <code>webapp</code>. Verify that plan and status leave <code>Mutations()</code> empty.</p>
+  <p>The Go API can change before 1.0. Record the checkout revision you used and retest on updates. The <a href={repo + '/blob/main/root.go'}>public Go API</a> and <a href={docs('build-on-root.md')}>author guide</a> cover additional resources, permitted commands and timers.</p>
+</Guide>

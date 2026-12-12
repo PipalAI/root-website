@@ -1,0 +1,58 @@
+---
+// One host. The ground sits at y=0 and the plant meets the lid at y=-81.
+interface Props { mesh?: string }
+const { mesh = 'mesh' } = Astro.props
+---
+<g class="machine" stroke-linecap="round" stroke-linejoin="round">
+  <defs>
+    <pattern id={mesh} width="6" height="5" patternUnits="userSpaceOnUse">
+      <circle cx="1.5" cy="1.25" r=".95" fill="var(--vent)" />
+      <circle cx="4.5" cy="3.75" r=".95" fill="var(--vent)" />
+    </pattern>
+  </defs>
+  <g transform="translate(0 -65)">
+    <path fill="var(--side)" d="M-151 3Q-151 0-146-3L-100-31Q-97-33-91-33H146Q153-33 153-25V27Q153 32 149 35L102 64Q99 65 96 65H-144Z"/>
+    <path fill="var(--lid)" d="M-149 1L-100-31Q-97-33-91-33H146Q154-33 150-30L102 2Q100 4 94 4L-147 5Z"/>
+    <g transform="translate(117 -3) skewY(-33)" fill="var(--vent)">
+      {Array.from({length: 7}, (_, n) => <rect x={n * 4.6} y="10" width="2.4" height="33" rx="1.2" />)}
+    </g>
+    <rect x="-153" width="259" height="65" rx="8" fill="var(--panel)" />
+    <path d="M-145 1H98" stroke="var(--glint)" stroke-opacity=".5" />
+    <g transform="translate(-131 32.5)">
+      <circle r="7.5" fill="var(--vent)" />
+      <circle r="4.3" class="power" />
+      <circle cx="17" r="2.2" fill="var(--glint)" />
+    </g>
+    <rect x="-98" y="15" width="115" height="35" rx="3" fill={`url(#${mesh})`} />
+    <rect x="32" y="20" width="58" height="25" rx="4" fill="var(--vent)" />
+    <path stroke="var(--side)" stroke-width="4" d="M41 32.5h18" />
+    {[0,1,2].map(n => <circle class:list={['light', { flicker: n === 0 }]} cx={69+n*6.5} cy="32.5" r="1.8" />)}
+  </g>
+  <path d="M-113-72l28-18H-60M112-90h15l-28 18H72" stroke="var(--side)" opacity=".5" fill="none" />
+  <ellipse cy="-81" rx="51" ry="8.5" fill="var(--side)" opacity=".29"/>
+  <ellipse cy="-81" rx="33" ry="5" fill="var(--vent)" opacity=".85"/>
+</g>
+<style>
+  .machine {
+    --panel: #43684f;
+    --side: #2b4636;
+    --lid: #95b098;
+    --vent: #203c2c;
+    --glint: #aac7ab;
+  }
+  :global([data-theme=dark]) .machine {
+    --panel: #54755a;
+    --side: #37523f;
+    --lid: #97b69a;
+    --vent: #17261e;
+  }
+  .power { fill: #d0f2b1; }
+  .light { fill: #a8d89d; }
+  @media (prefers-reduced-motion: no-preference) {
+    .flicker { animation: blink 3.6s steps(1) infinite; }
+    @keyframes blink {
+      0%, 16%, 23%, 60% { opacity: .28; }
+      10%, 19%, 39%, 70% { opacity: 1; }
+    }
+  }
+</style>

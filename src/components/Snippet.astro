@@ -1,0 +1,38 @@
+---
+import Icon from './Icon.astro'
+import CopyButton from './CopyButton.astro'
+
+interface Props { code: string; label?: string; id?: string; copyLabel?: string }
+const { code, label = 'Terminal', id = 'snippet-' + crypto.randomUUID(), copyLabel = 'Copy ' + label } = Astro.props
+---
+<figure class="snippet">
+  <figcaption>
+    <Icon name={label.startsWith('Server') ? 'server' : 'terminal'} size={16} />
+    <span>{label}</span>
+    <CopyButton target={id} label={copyLabel} />
+  </figcaption>
+  <pre><code id={id}>{code.trim()}</code></pre>
+</figure>
+<style>
+  .snippet { color: var(--console-text); background: var(--console); border-radius: .7rem; margin: 1.35rem 0; }
+  figcaption {
+    display: flex;
+    align-items: center;
+    gap: .55rem;
+    padding: .22rem .6rem .22rem 1.15rem;
+    min-height: 2.8rem;
+    border-radius: .7rem .7rem 0 0;
+    border-bottom: 1px solid var(--console-rule);
+    color: var(--console-muted);
+    background: var(--console-top);
+    font: 540 .79rem/1.4 var(--mono);
+  }
+  figcaption > span { flex: 1; overflow-wrap: anywhere; }
+  figcaption > :global(svg) { color: var(--console-accent); }
+  pre { padding: 1rem 1.2rem; white-space: pre-wrap; overflow-wrap: anywhere; font: 450 .9rem/1.72 var(--mono); tab-size: 2; }
+  pre code { font: inherit; color: inherit; }
+  @media (max-width: 38rem) {
+    pre { padding: .9rem 1rem; font-size: .82rem; }
+    figcaption { padding-left: 1rem; }
+  }
+</style>

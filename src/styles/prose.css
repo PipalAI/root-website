@@ -1,0 +1,43 @@
+.prose {
+  color: var(--body);
+  font: 400 1.05rem/1.75 var(--reading);
+  overflow-wrap: anywhere;
+}
+.prose h2, .prose h3, .prose h4, .prose strong { color: var(--ink); }
+.prose h2 {
+  margin: 2.7rem 0 1rem;
+  padding-top: 2.65rem;
+  border-top: 1px solid var(--rule);
+  font-size: clamp(1.9rem, 3vw, 2.4rem);
+  scroll-margin-top: .5rem;
+  text-wrap: pretty;
+}
+.prose h3 { font-size: 1.58rem; line-height: 1.24; margin: 2rem 0 .85rem; scroll-margin-top: 2rem; }
+.prose h4 { font: 610 1.03rem/1.4 var(--sans); margin: 1.5rem 0 .5rem; }
+.prose p, .prose dl { margin-block: .9rem; }
+.prose a { color: var(--green); text-decoration: underline; text-underline-offset: .19em; text-decoration-thickness: 1px; }
+.prose a:hover { text-decoration-thickness: 2px; }
+.prose :is(ul,ol) { padding-left: 1.5em; margin-block: 1.1rem; }
+.prose li { margin-block: .55em; padding-left: .22em; }
+.prose li::marker { color: var(--green); font-family: var(--sans); font-weight: 570; }
+.prose :not(pre) > code { color: var(--green); font-size: .87em; }
+.prose dt { color: var(--green); font: 585 1rem/1.4 var(--sans); margin: 1.4rem 0 .25rem; }
+.prose dd { margin: 0; }
+.prose table { text-align: left; width: 100%; border-collapse: collapse; margin: 1.3rem 0; font: 430 .935rem/1.55 var(--sans); }
+.prose th, .prose td { border-bottom: 1px solid var(--rule); padding: .8rem .8rem .8rem 0; vertical-align: top; }
+.prose th { font-weight: 610; color: var(--ink); border-color: var(--edge); }
+.prose :is(td,th):last-child { padding-right: 0; }
+.prose aside, .prose blockquote { background: var(--tint); margin: 1.6rem 0; border-left: 3px solid var(--tree-wood); padding: 1.1rem 1.4rem; font: 445 .97rem/1.6 var(--sans); }
+.prose :is(aside,blockquote) > :first-child { margin-top: 0; }
+.prose :is(aside,blockquote) > :last-child { margin-bottom: 0; }
+.prose kbd { padding: .08rem .3rem; background: var(--surface); border: 1px solid var(--edge); border-bottom-width: 2px; border-radius: .25rem; font-size: .85em; }
+@media (max-width: 56rem) {
+  .prose > h2:first-child, .prose > section:first-child h2:first-child { margin-top: 0; }
+  .prose h2 { padding-top: 2rem; margin-top: 2.2rem; }
+}
+@media (max-width: 38rem) {
+  .prose { font-size: 1rem; }
+  .prose table { font-size: .865rem; }
+  .prose th, .prose td { padding: .7rem .55rem .7rem 0; }
+  .prose aside { padding: 1rem; }
+}

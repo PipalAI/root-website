@@ -1,0 +1,51 @@
+---
+import Brand from './Brand.astro'
+import Icon from './Icon.astro'
+import { repo, resources, docs } from '../data/site'
+const sections = [
+  { label: 'Documentation', links: [{ label: 'All guides', href: '/docs/' }, ...resources.slice(0, 4)] },
+  { label: 'Project', links: [
+    { label: 'GitHub', href: repo },
+    { label: 'Build on Root', href: '/extend/' },
+    { label: 'Roadmap', href: docs('roadmap.md') },
+    { label: 'Test results', href: docs('results/README.md') },
+    { label: 'Contributing', href: repo + '/blob/main/CONTRIBUTING.md' },
+  ] },
+  { label: 'Pipal', links: [
+    { label: 'Pipal AI', href: 'https://www.pipalai.org/' },
+    { label: 'The Pipal Book', href: 'https://book.pipalai.org/' },
+  ] }
+]
+---
+<footer>
+  <div class="wrap">
+    <div class="columns">
+      <div class="signature">
+        <Brand />
+        <p>Your machine. Always on.</p>
+      </div>
+      {sections.map(section => <div>
+        <h3>{section.label}</h3>
+        {section.links.map(link => <a href={link.href}>{link.label}</a>)}
+      </div>)}
+    </div>
+    <div class="bottom">
+      <a href={repo + '/blob/main/LICENSE'}>Open source under the MIT license</a>
+      <a href="#top">Back to top <Icon name="up" size={15} /></a>
+    </div>
+  </div>
+</footer>
+<style>
+  footer { background: var(--tint); border-top: 1px solid var(--rule); color: var(--body); font-size: .895rem; }
+  .columns { padding-block: 4.25rem 3.5rem; display: grid; grid-template-columns: 2fr 1.4fr 1fr .85fr; gap: 2rem; }
+  .signature p { margin-top: .55rem; }
+  h3 { color: var(--ink); font: 620 .9rem/1.6 var(--sans); letter-spacing: -.01em; margin-bottom: .65rem; }
+  .columns a { display: block; padding-block: .23rem; width: fit-content; }
+  a:hover { text-decoration: underline; text-underline-offset: .25rem; }
+  .bottom { display: flex; justify-content: space-between; align-items: center; gap: 1.5rem; border-top: 1px solid var(--rule); padding-block: 1.5rem; font-size: .81rem; }
+  .bottom a:last-child { display: flex; gap: .5rem; align-items: center; flex-shrink: 0; }
+  @media (max-width: 52rem) {
+    .columns { grid-template-columns: 1.3fr 1fr; padding-block: 3rem; gap: 2rem 1rem; }
+    .signature { grid-column: 1 / -1; }
+  }
+</style>

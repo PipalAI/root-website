@@ -1,0 +1,186 @@
+---
+import Guide from '../layouts/Guide.astro'
+import Snippet from '../components/Snippet.astro'
+import { docs, version } from '../data/site'
+import {
+  commands, doctorSummary, exitCodes, files, findings, options,
+  projectAfter, projectBefore, sections, starter,
+} from '../data/reference'
+---
+<Guide
+  title="CLI and configuration"
+  description="Choose the right pipal-root command, read its output and check exactly what each setting changes on your server."
+  category="Reference"
+  sections={sections}
+  next={{ href: '/security/', title: 'Security and trust' }}
+>
+  <h2 id="commands">Commands</h2>
+  <p>On a new machine, start with the <a href="/get-started/">installation guide</a>. Once you’ve installed Root, use <code>pipal-root --help</code> to list the commands in your build.</p>
+  <table aria-label="Which command to use and who can run it">
+    <thead><tr><th scope="col">Command</th><th scope="col">Run as</th><th scope="col">Purpose</th></tr></thead>
+    <tbody>
+      {commands.map(({ id, user, task }) => (
+        <tr><th scope="row"><a href={`#${id}`}><code>{id}</code></a></th><td>{user}</td><td>{task}</td></tr>
+      ))}
+    </tbody>
+  </table>
+  <p>Host checks target <a href="/platform/">Ubuntu Server 26.04 LTS on amd64</a>. Commands that change the machine also need systemd as PID 1. On arm64, pass <code>--allow-experimental-platform</code> to the installer and to each command that checks the platform.</p>
+
+  <h2 id="version">version</h2>
+  <Snippet code="pipal-root version" label="Any account" copyLabel="Copy version command" />
+  <p>The standard build prints <code>Pipal Root {version}  (configuration schema 1)</code>. The first number identifies the executable. The second tells you what to put in <code>schema_version</code>.</p>
+  <p>A custom build also lists the extra components compiled into it. You can run <code>version</code>, <code>--help</code> and <code>init --print</code> on your local computer without a supported server.</p>
+
+  <h2 id="init">init</h2>
+  <p>Preview the starter for the account you’ll use every day. This command prints TOML without writing a file.</p>
+  <Snippet code="pipal-root init --developer dev --print" label="Preview" copyLabel="Copy configuration preview command" />
+  <p>On the server, use the root session to create the file and read it back.</p>
+  <Snippet code={'pipal-root init --developer dev\ncat /etc/pipal-root/config.toml'} label="Server · root" copyLabel="Copy commands to create and read the configuration" />
+  <p>If anything already occupies that path, including a link, <code>init</code> leaves it alone and exits successfully. To change the account later, edit <a href="#configuration">the configuration</a>. Account creation happens during <code>apply</code>.</p>
+  <h3>How Root chooses a name</h3>
+  <p>An explicit <code>--developer</code> wins. Otherwise, on Linux, Root tries a non-root <code>SUDO_USER</code> and then the non-root user running the command. When running as root, it looks for a single account with a UID from 1000 to 59999, an existing home directory and a login shell. If there’s no unique match, it uses <code>dev</code>.</p>
+
+  <h2 id="plan">plan</h2>
+  <Snippet code="pipal-root plan" label="Server · developer or root" copyLabel="Copy plan command" />
+  <p>Root reads the configuration and inspects the host without changing it. Each row gives a state, a stable identifier and an explanation. Here’s how the same directory appears before and after setup.</p>
+  <figure class="comparison" aria-label="Plan output for the developer’s projects directory">
+    <div><strong>First plan</strong><code>{projectBefore}</code></div>
+    <div><strong>After apply</strong><code>{projectAfter}</code></div>
+  </figure>
+  <p><code>pending</code> means there’s work for <code>apply</code>. A <code>present</code> row is skipped. Read its explanation, since Root can also preserve a file it doesn’t own or leave a manual step for you.</p>
+  <p>The report ends with a pending count or <code>Nothing to change.</code> An inspection error stops the report at the item that failed. You can <a href="/#how-it-works">read the complete sample plan</a> before you run your own.</p>
+
+  <h2 id="apply">apply</h2>
+  <p>Back up any data you need to keep. Root has no rollback. If you’re changing SSH or firewall settings, keep the root session and provider console available until you have <a href="/get-started/#test-both-logins">tested both logins</a> in a second terminal.</p>
+  <Snippet code="pipal-root apply" label="Server · root" copyLabel="Copy apply command" />
+  <p>Root checks the installed executable and configuration, takes the lock and prints a fresh plan. If there’s work to do, you’ll see <code>Apply these changes? [y/N]</code>. Enter <code>y</code> or <code>yes</code> to proceed. Pressing Enter declines and returns exit code 1.</p>
+  <p>After you confirm, Root prints the log path and <a href="/architecture/">rechecks each pending item</a> before touching it. It skips work that’s already done. At the end, follow the commands printed for the developer and root sessions.</p>
+  <aside><strong>After an interruption</strong> Reconnect, run <code>pipal-root plan</code> and check what remains. Earlier changes stay on disk. If a package command failed, follow the <a href="/recovery/">recovery guide</a> before retrying.</aside>
+
+  <h2 id="status">status</h2>
+  <Snippet code="pipal-root status --exit-code" label="Server · developer or root" copyLabel="Copy status command" />
+  <p>Use <code>status</code> to compare the current machine with your file. In a custom build it also reports live checks and the latest attempt for each operation. A failed check or an incomplete attempt can show <code>attention</code> even when <code>plan</code> has nothing to change.</p>
+  <p>For example, the sample web app checks for a secret. Once all its files are installed, <code>plan --exit-code</code> returns 0. If the secret is missing, <code>status --exit-code</code> still returns 10. Read the <code>webapp/secret-ready</code> row to find the next step.</p>
+  <p>The summary counts both <code>pending</code> and <code>attention</code> rows. Running <code>apply</code> leaves a failed operation on record until a later <code>run</code> succeeds.</p>
+
+  <h2 id="doctor">doctor</h2>
+  <Snippet code="pipal-root doctor" label="Server · any account" copyLabel="Copy doctor command" />
+  <p>Run this before setup or during <a href="/daily-use/">daily use</a>. Root can check the host before a configuration exists. Use the root session for the developer sudo policy and root SSH checks.</p>
+  <table aria-label="Health checks in report order">
+    <thead><tr><th scope="col">Finding</th><th scope="col">What to look for</th></tr></thead>
+    <tbody>
+      {findings.map(([title, description]) => (
+        <tr><th scope="row">{title}</th><td>{description}</td></tr>
+      ))}
+    </tbody>
+  </table>
+  <h3>Reading the summary</h3>
+  <pre class="summary"><code>{doctorSummary}</code></pre>
+  <p>This example returns 0. Root skipped the sudo check because the developer account didn’t exist yet. It also couldn’t confirm the sources for unattended security updates. Review <code>warn</code>, <code>unknown</code> and <code>skip</code> rows even after a successful run.</p>
+  <p>Any <code>fail</code> in a full report returns 1. A missing default configuration gives a <code>skip</code>. An unreadable path explicitly supplied with <code>--config</code> returns 2. An unsupported platform stops the report after the first finding and returns 3.</p>
+
+  <h2 id="secret">secret</h2>
+  <p>Store or rotate a value from standard input. Start with a protected file readable only by root. Keep the value out of your TOML, shell history and command arguments.</p>
+  <Snippet code="pipal-root secret app-token < /root/app-token.input" label="Server · root" copyLabel="Copy secret storage example" />
+  <p>The name can contain 1–63 lowercase ASCII letters, digits and hyphens. Start with a letter or digit. Root stores 1 byte to 1 MiB exactly as supplied, including any trailing newline.</p>
+  <p>The example writes <code>/etc/pipal-root/secrets/app-token</code> with mode <code>0600</code>. Rotation requires a regular file with one link and owner and group both set to root. The command prints the name on success. Run <code>plan</code> again if a component was waiting for this secret.</p>
+
+  <h2 id="run">run</h2>
+  <p>The standard binary has no named operations. In a <a href="/extend/">custom build</a>, find an operation’s full name in <code>status</code>. The example web app has an echo operation you can try with public sample text.</p>
+  <Snippet code={`printf 'hello\\n' | webapp-root run webapp/echo
+webapp-root status --exit-code`} label="Server · root · webapp example" copyLabel="Copy commands to run and check the echo operation" />
+  <p><code>run</code> accepts one <code>COMPONENT/NAME</code> with no extra arguments for the operation. It starts immediately without a prompt. The child reads and writes the caller’s streams directly, so its output is unfiltered. Root sends its own messages to standard error.</p>
+  <p>A missing or changed script body needs review with <code>plan</code> and <code>apply</code>. If status says <code>no exit recorded</code>, check the process before retrying. The record alone can’t tell you whether it’s still running.</p>
+
+  <h2 id="configuration">TOML configuration</h2>
+  <p>The default path is <code>/etc/pipal-root/config.toml</code>. Two keys are required. Every optional switch defaults to <code>false</code> when omitted. The starter created by <code>init</code> explicitly turns several switches on.</p>
+  <Snippet code={starter} label="config.toml · fresh server" copyLabel="Copy starter TOML configuration" />
+  <p>Use the <a href="/#configuration">configuration builder</a> to edit these values. Switching an option off skips that setup on the next run. Previously installed tools and files remain in place.</p>
+  <h3>Required keys</h3>
+  <dl>
+    <dt><code>schema_version</code></dt>
+    <dd>Use the integer <code>1</code> before the first table header.</dd>
+    <dt><code>machine.developer</code></dt>
+    <dd>Choose a non-root name of 1–32 characters. Begin with a lowercase ASCII letter or underscore. The remaining characters can also include digits and hyphens. An existing developer needs a UID of at least 1000.</dd>
+  </dl>
+  <h3>Optional switches</h3>
+  <dl>
+    <dt><code>machine.create_developer</code></dt>
+    <dd>Allow Root to create a missing account without sudo. The starter enables this only when the account is absent. An existing account keeps its privileges and keys.</dd>
+    <dt><code>shell.path_block</code></dt>
+    <dd>Add a marked block at the top of the developer’s <code>~/.bashrc</code> for local tools and mise shims. The edited file gets mode <code>0600</code>.</dd>
+    <dt><code>agents.codex</code></dt>
+    <dd>Install the Codex CLI and seed <code>~/.codex/AGENTS.md</code>. The developer signs in separately.</dd>
+    <dt><code>baseline.ssh</code></dt>
+    <dd>Require key-based logins and turn off X11 forwarding. Root checks for an eligible root login key before changing SSH.</dd>
+    <dt><code>baseline.firewall</code></dt>
+    <dd>Install UFW if missing. With incoming traffic denied by default, allow the detected SSH ports before enabling UFW. An enabled firewall keeps its rules.</dd>
+    <dt><code>baseline.tuning</code></dt>
+    <dd>Set swappiness to 10 and configure network redirects. Add 4 GiB of swap when there’s no active swap, the paths are free and at least 8 GiB is available on <code>/</code>.</dd>
+    <dt><code>baseline.tailscale</code></dt>
+    <dd>Install Tailscale from its signed apt source. You choose when to join the machine to your network.</dd>
+    <dt><code>docker.rootless</code></dt>
+    <dd>Mask the system Docker and containerd units before installing Docker. Root enables lingering. The developer finishes setup with <code>dockerd-rootless-setuptool.sh install</code>.</dd>
+  </dl>
+  <p>Use unquoted <code>true</code> or <code>false</code>. Unknown keys and wrong types are errors. Root reports syntax errors by line number so the diagnostic doesn’t repeat the input. A custom binary uses the same schema.</p>
+
+  <h2 id="options">Options</h2>
+  <p>Place flags before or after the command. For options that take a value, a space and an equals sign both work. Check the available flags with <code>pipal-root COMMAND --help</code>.</p>
+  <table class="options" aria-label="Command options">
+    <thead><tr><th scope="col">Option and commands</th><th scope="col">Effect</th></tr></thead>
+    <tbody>
+      {options.map(([flag, scope, effect]) => (
+        <tr><th scope="row"><code>{flag}</code><span>{scope}</span></th><td>{effect}</td></tr>
+      ))}
+    </tbody>
+  </table>
+  <h3>Try another configuration</h3>
+  <p>To review a candidate file without replacing the default, save it on the server and pass its path to <code>plan</code>.</p>
+  <Snippet code="pipal-root plan --config /etc/pipal-root/candidate.toml" label="Server · developer or root" copyLabel="Copy command to preview a candidate configuration" />
+  <p>Supply the same <code>--config</code> path to <code>apply</code> if you decide to make the changes. The file and parent directories must be <a href="/security/">trusted and root-owned</a>. Without <code>--yes</code>, confirmation needs a terminal for both input and output.</p>
+
+  <h2 id="files">Files on the server</h2>
+  <p>Each inspection reads the machine again. These paths hold the configuration, command history and files Root uses to coordinate changes.</p>
+  <table class="files" aria-label="Paths used by Pipal Root">
+    <thead><tr><th scope="col">Path</th><th scope="col">Contents</th></tr></thead>
+    <tbody>
+      {files.map(([path, purpose]) => (
+        <tr><th scope="row"><code>{path}</code></th><td>{purpose}</td></tr>
+      ))}
+    </tbody>
+  </table>
+  <p>For paths created by the individual components, see the <a href={docs('architecture.md#host-footprint')}>host footprint</a>.</p>
+
+  <h2 id="exit-codes">Exit codes</h2>
+  <p>Plain <code>plan</code> and <code>status</code> return 0 when the inspection succeeds. For a script that needs to distinguish a clean machine from outstanding work, add <code>--exit-code</code>.</p>
+  <table aria-label="Command exit codes">
+    <thead><tr><th scope="col">Code</th><th scope="col">Meaning</th></tr></thead>
+    <tbody>
+      {exitCodes.map(([code, meaning]) => (
+        <tr><th scope="row"><code>{code}</code></th><td>{meaning}</td></tr>
+      ))}
+    </tbody>
+  </table>
+  <p>After a successful launch and recording of the result, <code>run</code> returns the child’s exit code. The same number can mean different things. For example, code 4 before launch means the lock was busy. Code 4 from a child appears as a failed attempt in <code>status</code>.</p>
+  <p>See the <a href={docs('cli.md')}>source reference</a> for the order of validation and how each command handles errors.</p>
+</Guide>
+
+<style>
+  .comparison, .summary {
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    border-radius: .4rem;
+    margin-block: 1.3rem;
+    font-size: 1rem;
+  }
+  .summary, .comparison div { padding: 1rem 1.15rem; }
+  .comparison div + div { border-top: 1px solid var(--rule); }
+  .comparison strong { display: block; margin-bottom: .45rem; font: 600 .88rem/1.4 var(--sans); }
+  .summary code, .comparison code { display: block; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .files th:first-child { width: 47%; }
+  .options th:first-child { width: 41%; }
+  .options th span { display: block; margin-top: .15rem; color: var(--muted); font-size: .92em; font-weight: 450; }
+  @media (max-width: 38rem) {
+    .summary, .comparison div { padding: .85rem; }
+  }
+</style>

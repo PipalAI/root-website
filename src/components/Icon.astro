@@ -1,0 +1,28 @@
+---
+interface Props { name: keyof typeof paths; size?: number; class?: string }
+const paths = {
+  search: 'M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0ZM16 16l5.5 5.5',
+  arrow: 'M3 12h17m-7-7 7 7-7 7',
+  back: 'M21 12H4m7-7-7 7 7 7',
+  up: 'M12 21V3m-7 7 7-7 7 7',
+  external: 'M5 19 19 5M6 5h13v13',
+  down: 'm6 9 6 6 6-6',
+  plus: 'M5 12h14M12 5v14',
+  sun: 'M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5M17 12a5 5 0 1 1-10 0 5 5 0 0 1 10 0Z',
+  moon: 'M20.6 14.4A9 9 0 0 1 9.6 3.3a9 9 0 1 0 11 11.1Z',
+  copy: 'M10 8h9q2 0 2 2v9q0 2-2 2h-9q-2 0-2-2v-9q0-2 2-2ZM5 16q-2 0-2-2V5q0-2 2-2h9q2 0 2 2',
+  check: 'm4 12.5 5 5L20 6.5',
+  menu: 'M3 6h18M3 12h18M3 18h18',
+  close: 'M5 5l14 14M5 19 19 5',
+  terminal: 'm4 5 7 7-7 7M12 19h8',
+  book: 'M12 6c-3-2-6-2.5-10-1v14c4-1.5 7-1 10 1 3-2 6-2.5 10-1V5c-4-1.5-7-1-10 1v14',
+  scale: 'M12 3v18m-5 0h10M3 7l9-2 9 2M5 7l-3.5 8h7ZM19 7l-3.5 8h7ZM1.5 15c1 3 6 3 7 0m7 0c1 3 6 3 7 0',
+  server: 'M5 3h14q2 0 2 2v4q0 2-2 2H5q-2 0-2-2V5q0-2 2-2ZM5 13h14q2 0 2 2v4q0 2-2 2H5q-2 0-2-2v-4q0-2 2-2ZM7 7h.1M7 17h.1',
+  download: 'M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4',
+  reset: 'M3 12a9 9 0 1 1 2.6 6.4M3 5v7h7',
+  file: 'M6 2h8l5 5v15H5V2h1ZM14 2v6h5M9 13h6m-6 4h6',
+  github: 'M12 .6a11.7 11.7 0 0 0-3.7 22.8c.6.1.8-.25.8-.56v-2.18c-3.27.7-3.95-1.4-3.95-1.4-.53-1.35-1.3-1.71-1.3-1.71-1.07-.73.08-.72.08-.72 1.18.09 1.8 1.21 1.8 1.21 1.05 1.8 2.75 1.28 3.42.98.11-.76.41-1.28.75-1.57-2.61-.3-5.35-1.3-5.35-5.81 0-1.28.46-2.33 1.21-3.15-.12-.3-.52-1.49.12-3.1 0 0 .98-.32 3.22 1.2a11.1 11.1 0 0 1 5.88 0c2.24-1.52 3.22-1.2 3.22-1.2.64 1.61.24 2.8.12 3.1.75.82 1.21 1.87 1.21 3.15 0 4.52-2.74 5.51-5.36 5.8.42.37.8 1.08.8 2.18v3.22c0 .31.2.67.8.56A11.7 11.7 0 0 0 12 .6Z',
+}
+const { name, size = 20, class: className } = Astro.props
+---
+<svg class={className} width={size} height={size} viewBox="0 0 24 24" fill={name === 'github' ? 'currentColor' : 'none'} stroke={name === 'github' ? 'none' : 'currentColor'} stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={paths[name]} /></svg>

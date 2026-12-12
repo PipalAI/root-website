@@ -1,0 +1,118 @@
+import { expect, test } from '@playwright/test'
+import { resources } from '../src/data/site'
+
+test('the homepage opens the handbook and every guide is listed', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('link', { name: 'Read the docs' }).click()
+  await expect(page).toHaveURL('/docs/')
+  const chapters = page.locator('main article')
+  await expect(chapters).toHaveCount(resources.length)
+  for (const { label, href } of resources) {
+    await expect(chapters.getByRole('link', { name: label, exact: true })).toHaveAttribute('href', href)
+  }
+  await chapters.getByRole('link', { name: 'Retry setup' }).click()
+  await expect(page).toHaveURL('/recovery/#interrupted')
+  await expect(page.locator('h2#interrupted')).toBeInViewport()
+})
+
+test('all internal links resolve, headings match the contents and guides fit the screen', async ({ page }) => {
+  const paths = ['/', '/docs/', '/404.html', ...resources.map(r => r.href)]
+  const failures: string[] = []
+  const links = new Map<string, string[]>()
+  const ids = new Map<string, Set<string>>()
+  page.on('pageerror', err => failures.push(err.message))
+  for (const path of paths) {
+    const response = await page.goto(path)
+    expect(response?.ok(), path).toBeTruthy()
+    const data = await page.evaluate(async () => {
+      await document.fonts.ready
+      const allIds = Array.from(document.querySelectorAll('[id]'), el => el.id)
+      return {
+        allIds,
+        overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        toc: Array.from(document.querySelectorAll<HTMLAnchorElement>('nav.contents ol a'), a => a.hash),
+        headings: Array.from(document.querySelectorAll('[data-guide] h2'), el => '#' + el.id),
+        hrefs: Array.from(document.links)
+          .filter(a => a.origin === location.origin)
+          .map(a => a.pathname + a.hash),
+      }
+    })
+    expect(data.overflow, path).toBeLessThanOrEqual(0)
+    expect(data.allIds, path).toEqual([...new Set(data.allIds)])
+    expect(data.toc, path).toEqual(data.headings)
+    if (path !== '/404.html' && path !== '/docs/' && path !== '/') expect(data.headings.length).toBeGreaterThan(0)
+    ids.set(path, new Set(data.allIds))
+    links.set(path, data.hrefs)
+  }
+  for (const [from, hrefs] of links) {
+    for (const href of hrefs) {
+      const [path, fragment] = href.split('#')
+      if (!ids.has(path) || (fragment && !ids.get(path)?.has(fragment))) failures.push(from + ' → ' + href)
+    }
+  }
+  expect(failures).toEqual([])
+})
+
+test('keyboard search finds a session command, follows the result and handles no matches', async ({ page }) => {
+  await page.goto('/')
+  await page.keyboard.press('/')
+  const search = page.getByRole('dialog', { name: 'Search documentation' })
+  const field = search.getByRole('searchbox')
+  await expect(field).toBeFocused()
+  await field.fill('hc attach')
+  const first = search.getByRole('link').first()
+  await expect(first).toHaveAttribute('href', '/daily-use/#sessions')
+  await field.press('ArrowDown')
+  await expect(first).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(page).toHaveURL('/daily-use/#sessions')
+  await expect(page.getByRole('heading', {name: 'Leave a shell running'})).toBeInViewport()
+  await page.getByRole('button', { name: 'Search documentation' }).click()
+  await field.fill('nomatches_xyz')
+  await expect(search).toContainText('No matching sections')
+  await field.fill('')
+  await expect(search.getByRole('link')).toHaveCount(resources.length)
+  await page.keyboard.press('Escape')
+  await expect(search).toBeHidden()
+})
+
+test('handbook search links a flag to its reference and finds settings on the same page', async ({ page }) => {
+  await page.goto('/docs/')
+  await page.getByRole('button', { name: /Search the guides/ }).click()
+  const search = page.getByRole('dialog', { name: 'Search documentation' })
+  const field = search.getByRole('searchbox')
+  await field.fill('--exit-code')
+  await expect(search.getByRole('link').first()).toHaveAttribute('href', '/reference/#options')
+  await field.press('Enter')
+  await expect(page).toHaveURL('/reference/#options')
+  await page.keyboard.press('/')
+  await field.fill('machine.create_developer')
+  await search.getByRole('link', { name: /CLI and configuration TOML/ }).click()
+  await expect(page).toHaveURL('/reference/#configuration')
+  await expect(search).toBeHidden()
+  await expect(page.locator('h2#configuration')).toBeInViewport()
+})
+
+test('the homepage introduces herdr-core and the guide supplies its reconnect commands', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  await page.goto('/#sessions')
+  await expect(page.locator('#sessions')).toContainText('herdr-core')
+  await expect(page.locator('#sessions')).not.toContainText('hc attach')
+  await page.getByRole('link', { name: 'Try a persistent terminal session' }).click()
+  await expect(page).toHaveURL('/daily-use/#sessions')
+  await page.getByRole('button', { name: 'Copy commands to resume the session' }).click()
+  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe('hc ls\nhc read work --lines 50\nhc attach work')
+})
+
+test('resource inspection reflects the selected host state without JavaScript', async ({ browser, viewport, baseURL }) => {
+  const page = await browser.newPage({ javaScriptEnabled: false, viewport, baseURL })
+  await page.goto('/architecture/#fd-link')
+  const result = page.locator('fieldset .outcome:visible')
+  await expect(result).toHaveCount(1)
+  await expect(result).toContainText('pending')
+  await page.getByRole('radio', { name: 'Matching link' }).check()
+  await expect(result).toContainText('already points to')
+  await page.getByRole('radio', { name: 'Another file' }).check()
+  await expect(result).toContainText('Leaving it alone')
+  await page.close()
+})

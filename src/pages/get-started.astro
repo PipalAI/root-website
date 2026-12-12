@@ -1,0 +1,45 @@
+---
+import Guide from '../layouts/Guide.astro'
+import Snippet from '../components/Snippet.astro'
+import { steps } from '../data/guide'
+import { version } from '../data/site'
+
+const guide = steps.map((step, index) => ({
+  ...step,
+  id: step.title.toLowerCase().replaceAll(' ', '-'),
+  number: String(index + 1).padStart(2, '0'),
+}))
+---
+<Guide
+  title="Get started"
+  category="Installation"
+  description={`Pipal Root ${version} is a pre-release. Build it on your computer, then use the offline installer on your server.`}
+  sections={[{ id: 'before-you-begin', title: 'Before you begin' }, ...guide]}
+  next={{ href: '/daily-use/', title: 'Daily development' }}
+>
+  <h2 id="before-you-begin">Before you begin</h2>
+  <p>Use Git and Go 1.27 or newer on your computer. You’ll need a fresh Ubuntu Server 26.04 LTS machine on amd64 with systemd as PID 1. Check the <a href="/platform/">server sizing guide</a> if you’re still choosing a host.</p>
+  <p>Sign in as root with an SSH key and make sure you have console or rescue access from your provider. Keep that recovery path available throughout setup.</p>
+  {guide.map((step, i) => (
+    <section>
+      <h2 id={step.id}><span>{step.number}</span> {step.title}</h2>
+      <p>{step.body}</p>
+      {step.id === 'review-the-configuration' && (
+        <p>If you used the <a href="/#configuration">configuration builder</a>, edit <code>/etc/pipal-root/config.toml</code> as root after creating it. Paste in your reviewed settings. Use your developer name in place of <code>dev</code> throughout the guide.</p>
+      )}
+      {step.blocks.map((block, j) => (
+        <>
+          <Snippet code={block.code} label={block.context} id={`command-${i + 1}-${j + 1}`} copyLabel={`Copy step ${i + 1}, command block ${j + 1}`} />
+          {block.note && <p class="note">{block.note}</p>}
+        </>
+      ))}
+      {step.id === 'plan-and-apply' && <p>Unsure about a change? Check the <a href="/reference/#plan">plan format</a> or review <a href="/security/">how Root handles keys and permissions</a> before confirming.</p>}
+      {step.id === 'test-both-logins' && <p>If you can’t sign in, follow the <a href="/recovery/#access">SSH recovery steps</a> from the session you kept open.</p>}
+    </section>
+  ))}
+  <p>Use <a href="/daily-use/#sessions">a named terminal session</a> for jobs you want to leave running. Run <a href="/reference/#status"><code>pipal-root status</code></a> to compare the server with your configuration and <a href="/reference/#doctor"><code>pipal-root doctor</code></a> for a health check.</p>
+</Guide>
+<style>
+  h2 span { color: var(--green); font: 550 1.05rem/1 var(--mono); margin-right: .9rem; }
+  p.note { margin-top: -.45rem; font: 450 .945rem/1.65 var(--sans); color: var(--muted); }
+</style>

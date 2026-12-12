@@ -1,0 +1,208 @@
+---
+import Guide from '../layouts/Guide.astro'
+import Snippet from '../components/Snippet.astro'
+import { docs } from '../data/site'
+
+const sections = [
+  { id: 'login', title: 'Your first login' },
+  { id: 'tools', title: 'Set up your tools' },
+  { id: 'project', title: 'Open a project' },
+  { id: 'sessions', title: 'Leave a shell running' },
+  { id: 'preview', title: 'Preview a web app' },
+  { id: 'containers', title: 'Use rootless Docker' },
+  { id: 'handoff', title: 'Pick up tomorrow' },
+]
+---
+<Guide
+  title="Daily development"
+  description="Start a project on your server, open a private preview in your laptop’s browser and come back to the same terminal after you disconnect."
+  category="Developer guide"
+  sections={sections}
+  next={{ href: '/reference/', title: 'CLI and configuration' }}
+>
+  <section>
+    <h2 id="login">Your first login</h2>
+    <p>
+      After <a href="/get-started/">installing Pipal Root</a>, keep the original root
+      session open. In a second terminal on your computer, connect as the developer.
+      Replace <code>dev</code> and <code>203.0.113.10</code> with your username and server address
+      throughout this guide.
+    </p>
+    <Snippet copyLabel="Copy developer SSH command" label="Your computer" code="ssh dev@203.0.113.10" />
+    <Snippet copyLabel="Copy account and tool checks" label="Server · developer" code={`id -un
+cd ~
+command -v mise gh hc nvim`} />
+    <p>
+      The first line of output should be your developer name. A fresh Bash login
+      picks up the PATH changes from setup. In the tool check above, <code>hc</code>
+      is the command for <a href="#sessions">herdr-core</a>, the persistent terminal
+      that Pipal Root installs. If you enabled the PATH block, Bash looks
+      in the mise shims and your local bin directory before the system directories.
+    </p>
+    <aside>
+      <strong>Keep administration separate.</strong> Pipal Root grants the developer
+      no sudo privileges. Use this account for code, editors and agents. Keep root for
+      host changes. If login fails, <a href="/recovery/#access">check the key and SSH policy</a>
+      before closing your working connection.
+    </aside>
+  </section>
+
+  <section>
+    <h2 id="tools">Set up your tools</h2>
+    <p>
+      The starter files give you a place to begin. Pipal Root preserves existing
+      configurations, so check your own files if the versions or editor behaviour differ.
+      These first steps need internet access from the server.
+    </p>
+    <h3>Install the selected runtime</h3>
+    <Snippet copyLabel="Copy Node setup commands" label="Server · developer" code={`cd ~
+mise install
+node --version`} />
+    <p>
+      On a fresh account, <code>~/.config/mise/config.toml</code> selects Node
+      <code>26.15.0</code>. Run this from your home directory so a project’s own
+      runtime selection doesn’t change the result.
+    </p>
+    <h3>Give the editor time to finish</h3>
+    <p>
+      Run <code>nvim</code>. On its first launch, LazyVim downloads plugins and builds
+      language parsers. Wait for that to finish before quitting with <code>:q</code>.
+      If you see <code>Could not rename temp</code>, open Neovim again. A second launch
+      fixed this in the <a href={docs('results/integration.md#provider-server-real-amd64')}>provider test</a>.
+      The starter plugins work without LuaRocks, even if <code>:checkhealth lazy</code> flags it.
+    </p>
+    <h3>Choose your identity</h3>
+    <Snippet copyLabel="Copy Git identity command" label="Server · developer" code="git config --global --edit" />
+    <p>
+      Set your name and email under <code>[user]</code> and save. Those values identify
+      the author of your commits. To push to a private remote, set up access with your
+      Git host separately. GitHub CLI is available as <code>gh</code>.
+    </p>
+    <p>
+      If you selected <code>agents.codex = true</code>, run <code>codex login</code>
+      as the developer when you’re ready to use it. Keep account credentials out of
+      the machine configuration. Review <a href="/security/">security and trust</a>
+      before giving a tool access to private projects.
+    </p>
+  </section>
+
+  <section>
+    <h2 id="project">Open a project</h2>
+    <p>
+      Try the Pipal Root repository itself. Clone it once into <code>~/projects</code>,
+      check your branch and find the section that describes the status command.
+    </p>
+    <Snippet copyLabel="Copy project checkout and editor commands" label="Server · developer" code={`cd ~/projects
+git clone https://github.com/PipalAI/pipal-root.git
+cd pipal-root
+git status --short --branch
+rg -n 'status' docs/cli.md
+nvim docs/cli.md`} />
+    <p>
+      The numbers printed by ripgrep are line numbers. In Neovim, type a colon
+      followed by one of those numbers and press Enter to jump there.
+      Quit the editor when you’re done. The next time you log in, you can go
+      straight to <code>cd ~/projects/pipal-root</code>.
+    </p>
+  </section>
+
+  <section>
+    <h2 id="sessions">Leave a shell running</h2>
+    <p>
+      Pipal Root installs <strong>herdr-core</strong> as part of its terminal workbench.
+      Its command is <code>hc</code>. Run it as the developer to start a shell named
+      <code>work</code> and attach to it from your current SSH connection.
+    </p>
+    <Snippet copyLabel="Copy commands to create and attach to a session" label="Server · developer" code={`hc run --bg --name work
+hc attach work`} />
+    <p>Inside the new shell, open your project and print the working directory.</p>
+    <Snippet copyLabel="Copy commands to open the project in the session" label="Inside work" code={`cd ~/projects/pipal-root
+pwd`} />
+    <p>
+      Press <kbd>Ctrl</kbd> + <kbd>\</kbd> to detach. You’re back in the original SSH
+      shell and can log out. The named shell keeps running on the server.
+    </p>
+    <h3>Find it after you reconnect</h3>
+    <p>
+      Log in as the same developer. List the sessions, read the current screen
+      and up to 50 lines of history from <code>work</code>, then attach again.
+    </p>
+    <Snippet copyLabel="Copy commands to resume the session" label="Server · developer" code={`hc ls
+hc read work --lines 50
+hc attach work`} />
+    <p>
+      Run <code>pwd</code> again. You should still be in the project. Use <code>exit</code>
+      inside that shell when you want to end it. See the
+      <a href="https://github.com/herdrdev/herdr-core/blob/v0.1.23/README.md#run-it-and-come-back">herdr-core 0.1.23 guide</a>
+      for more ways to work with sessions.
+    </p>
+    <aside>
+      <strong>A reboot ends the session.</strong> For a process that needs to start again
+      after a reboot, set up a systemd service or another process manager and test a restart.
+    </aside>
+  </section>
+
+  <section>
+    <h2 id="preview">Preview a web app</h2>
+    <p>
+      You can open a development server in your laptop’s browser while keeping it
+      off the public network. Try a small <a href="https://nodejs.org/api/http.html#httpcreateserveroptions-requestlistener">Node HTTP server</a>
+      inside <code>work</code>. It listens on the server’s loopback address.
+    </p>
+    <Snippet copyLabel="Copy local Node server example" label="Inside work" code={`node -e '
+  const http = require("node:http")
+  const app = http.createServer((req, res) => res.end("Hello from dev"))
+  app.listen(18080, "127.0.0.1")
+'`} />
+    <p>
+      In another terminal on your computer, create a
+      <a href="https://man.openbsd.org/ssh.1#L">local SSH forward</a>.
+      Leave the command running while you use the preview.
+    </p>
+    <Snippet copyLabel="Copy SSH forwarding command" label="Your computer" code="ssh -NT -L 127.0.0.1:8080:127.0.0.1:18080 dev@203.0.113.10" />
+    <p>
+      Visit <code>http://127.0.0.1:8080</code> on your computer. You should see
+      “Hello from dev”. SSH carries requests from local port <code>8080</code>
+      to port <code>18080</code> on the server. No extra public firewall rule is needed.
+    </p>
+    <p>
+      Stop the local tunnel with <kbd>Ctrl</kbd> + <kbd>C</kbd>. To stop the app,
+      use the same keys in <code>work</code>. For a real project, substitute the
+      port your app listens on for <code>18080</code> and keep the loopback binding.
+    </p>
+  </section>
+
+  <section>
+    <h2 id="containers">Use rootless Docker</h2>
+    <p>
+      If <code>docker.rootless = true</code> and the plan prepared a fresh Docker
+      installation, finish setup in a real developer SSH login. Check prerequisites first.
+    </p>
+    <Snippet copyLabel="Copy Docker prerequisites check" label="Server · developer" code="dockerd-rootless-setuptool.sh check" />
+    <p>
+      If the check fails, review the <a href={docs('baseline.md#docker')}>Docker prerequisites</a>.
+      An existing account may lack subordinate user or group IDs. Once the check succeeds,
+      install the user service and verify the selected context.
+    </p>
+    <Snippet copyLabel="Copy rootless Docker setup commands" label="Server · developer" code={`dockerd-rootless-setuptool.sh install
+docker context show`} />
+    <p>
+      Look for <code>rootless</code>. You can then run <code>docker run --rm hello-world</code>
+      to pull and run a test image. The user service can stay up after logout when
+      lingering is enabled. You manage Docker package updates and backups of volume data.
+    </p>
+  </section>
+
+  <section>
+    <h2 id="handoff">Pick up tomorrow</h2>
+    <ul>
+      <li>Save your files. Run <code>git status --short --branch</code> and push commits you want to keep to a remote you control.</li>
+      <li>Include uncommitted work, local data and databases in your <a href="/recovery/#backups">backup plan</a>.</li>
+      <li>Detach from <code>work</code> and close your SSH connection. To return, log in again and run <code>hc attach work</code>.</li>
+    </ul>
+    <p>
+      If you repeat the same setup across projects, see how to
+      <a href="/extend/">add a named script</a> and inspect its last attempt from Pipal Root.
+    </p>
+  </section>
+</Guide>
