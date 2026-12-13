@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 
-for (const path of ['/', '/get-started/']) {
+for (const path of ['/', '/docs/get-started/']) {
   test(`${path} fits the viewport`, async ({ page }) => {
     await page.goto(path)
     const overflow = await page.evaluate(async () => {
@@ -16,7 +16,7 @@ test('Get started opens the installation guide', async ({ page }) => {
   await page.goto('/')
   await expect(page.getByRole('link', { name: 'Pipal Root on GitHub' })).toHaveAttribute('href', 'https://github.com/PipalAI/root')
   await page.getByRole('link', { name: /get started/i }).first().click()
-  await expect(page).toHaveURL('/get-started/')
+  await expect(page).toHaveURL('/docs/get-started/')
   await expect(page.locator('#command-1-1')).toHaveText('git clone https://github.com/PipalAI/root.git pipal-root && cd pipal-root')
   await expect(page.getByText('go run ./packaging/build-release.go -out dist')).toBeVisible()
 })
@@ -46,12 +46,12 @@ test('the upgrade example copies only the preview and shows the verified target'
 
 test('the guide contents jump to the checksum command and copy it', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write'])
-  await page.goto('/get-started/')
+  await page.goto('/docs/get-started/')
   const contents = page.getByRole('navigation', { name: 'Guide contents' })
   const summary = contents.locator('summary')
   if (await summary.isVisible()) await summary.click()
   await contents.getByRole('link', { name: /verify the checksum/i }).click()
-  await expect(page).toHaveURL('/get-started/#verify-the-checksum')
+  await expect(page).toHaveURL('/docs/get-started/#verify-the-checksum')
   const heading = page.getByRole('heading', { name: /verify the checksum/i })
   await expect(heading).toBeVisible()
   await expect(heading).toBeInViewport({ ratio: 1 })
@@ -152,7 +152,7 @@ test('the navigation works with the keyboard', async ({ page }) => {
   const guide = page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'Get started' })
   await expect(guide).toBeFocused()
   await guide.press('Enter')
-  await expect(page).toHaveURL('/get-started/')
+  await expect(page).toHaveURL('/docs/get-started/')
 })
 
 test('the built-in components can be explored one at a time', async ({ page }) => {

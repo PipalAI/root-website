@@ -1,7 +1,7 @@
 ---
-import Guide from '../layouts/Guide.astro'
-import Snippet from '../components/Snippet.astro'
-import { buildCustom, docs, modulePath, repo } from '../data/site'
+import Guide from '../../layouts/Guide.astro'
+import Snippet from '../../components/Snippet.astro'
+import { buildCustom, docs, modulePath, repo } from '../../data/site'
 
 const sections = [
   { id: 'discourse', title: 'The Discourse build' },
@@ -32,7 +32,7 @@ rootless = true`
   <p>A recipe is a reusable Go component. The <a href={example + 'main.go'}>Discourse example</a> combines three recipes. You’ll compile them into a custom command named <code>discourse-root</code>. The standard <code>pipal-root</code> binary includes none of them. Recipes add no TOML keys or runtime plugins.</p>
   <ol>
     <li><a href={recipes + 'usermanager'}><code>user-manager</code></a> keeps the developer’s systemd user services running across logouts.</li>
-    <li><a href={recipes + 'rootlessdocker'}><code>rootless-docker</code></a> finishes the setup that <a href="/daily-use/#containers">stock Docker preparation</a> leaves to the developer. It needs the user manager first.</li>
+    <li><a href={recipes + 'rootlessdocker'}><code>rootless-docker</code></a> finishes the setup that <a href="/docs/daily-use/#containers">stock Docker preparation</a> leaves to the developer. It needs the user manager first.</li>
     <li><a href={recipes + 'discoursedev'}><code>discourse-dev</code></a> installs dv through mise and supplies a separate update operation.</li>
   </ol>
   <p>All five built-ins come first. The example passes these factories to <code>root.Main</code> in order. To include just dv alongside the built-ins in your own module, call <code>root.Main(discoursedev.Component)</code> and arrange Docker separately for container work.</p>
@@ -56,7 +56,7 @@ func main() {
 }`} />
 
   <h2 id="build">Test and build</h2>
-  <p>Start in a <a href="/get-started/#build-from-source">reviewed checkout</a> with Go 1.27 or newer. Read the recipes and their embedded scripts before running the example. Compiled code has the privileges of its process. Setup and operation streams pass through unfiltered.</p>
+  <p>Start in a <a href="/docs/get-started/#build-from-source">reviewed checkout</a> with Go 1.27 or newer. Read the recipes and their embedded scripts before running the example. Compiled code has the privileges of its process. Setup and operation streams pass through unfiltered.</p>
   <Snippet label="Local · Pipal Root checkout" copyLabel="Copy Discourse tests and build" code={`cd examples/discourse &&
 export GOWORK=off &&
 go vet -mod=readonly ./... &&
@@ -65,10 +65,10 @@ ${buildCustom('discourse-root')}`} />
   <p>The <a href={example + 'go.mod'}>example module</a> uses a local replacement for <code>{modulePath}</code>. It takes Root and all recipes from the same checkout. Before distributing a build, remove the replacement, pin a reviewed public revision and repeat the <a href={example + 'README.md#review-before-building'}>standalone build checks</a>.</p>
 
   <h2 id="guest">Prepare a guest</h2>
-  <p>Use a disposable Ubuntu Server 26.04 amd64 guest with systemd, root SSH and console access. Allow room for <a href="/platform/#sizing">container workloads</a>. Review the example’s <a href={example + 'config.toml'}>config.toml</a> before transferring it.</p>
+  <p>Use a disposable Ubuntu Server 26.04 amd64 guest with systemd, root SSH and console access. Allow room for <a href="/docs/platform/#sizing">container workloads</a>. Review the example’s <a href={example + 'config.toml'}>config.toml</a> before transferring it.</p>
   <Snippet label="examples/discourse/config.toml" code={configuration} />
   <ul>
-    <li>The sample expects an existing local <code>dev</code> account with UID 1000 or higher, a login shell and a home it owns. For a missing account, review <a href="/security/#keys">initial SSH access</a> and explicitly add <code>create_developer = true</code> under <code>[machine]</code> if you want Root to create it.</li>
+    <li>The sample expects an existing local <code>dev</code> account with UID 1000 or higher, a login shell and a home it owns. For a missing account, review <a href="/docs/security/#keys">initial SSH access</a> and explicitly add <code>create_developer = true</code> under <code>[machine]</code> if you want Root to create it.</li>
     <li>Keep <code>docker.rootless = true</code>. The built-ins install the mapping helpers. The developer needs a writable runtime directory, a working user bus and at least 65,536 subordinate UIDs and GIDs each. Resolve shortages in <code>/etc/subuid</code> and <code>/etc/subgid</code> manually.</li>
     <li>dv needs Python 3.11 or later at <code>/usr/bin/python3</code> and Linux exclusive rename support. Setup and updates require the verified Workbench mise 2026.12.6 launcher. Check this before upgrading mise. Keep the Node seed and review <a href={docs('recipes.md#dv-and-mise')}>allowed mise configuration</a> if you have other tools.</li>
   </ul>
@@ -116,7 +116,7 @@ docker context inspect --format '{{.Name}}|{{.Endpoints.docker.Host}}'`} />
   <Snippet label="Guest · developer" copyLabel="Copy Docker and dv checks" code={`docker info
 mise which dv
 DV_SKIP_UPDATE_CHECK=1 dv version`} />
-  <p>Skip the Docker installer when setup has succeeded. You choose which images to pull and which services to <a href="/daily-use/#preview">forward over SSH</a>. Review <a href={docs('recipes.md#developer-choices')}>credential forwarding and copy rules</a> before running an agent in a container. Use a disposable clone for <code>dv extract</code>. It can reset branches and discard local edits.</p>
+  <p>Skip the Docker installer when setup has succeeded. You choose which images to pull and which services to <a href="/docs/daily-use/#preview">forward over SSH</a>. Review <a href={docs('recipes.md#developer-choices')}>credential forwarding and copy rules</a> before running an agent in a container. Use a disposable clone for <code>dv extract</code>. It can reset branches and discard local edits.</p>
 
   <h2 id="update-dv">Update dv</h2>
   <p>Use <code>discourse-root run --help</code> to inspect the operation. Run it only after setup, with other writers stopped. Start it from a root session. It runs immediately as the developer without asking for confirmation.</p>

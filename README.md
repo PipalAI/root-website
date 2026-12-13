@@ -8,13 +8,13 @@ The TOML builder supports Starter, Terminal only and Keep host settings. These p
 
 ## Handbook
 
-The [guide index](src/pages/docs.astro) groups nine guides by task.
+The [guide index](src/pages/docs/index.astro) groups nine guides by task. Each guide lives under `/docs/`, such as [Choose a server](https://root.pipalai.org/docs/platform/). [Cloudflare redirects](public/_redirects) keep old bookmarks working.
 
-- [Choose a server](src/pages/platform.astro) and [Get started](src/pages/get-started.astro) cover pre-release installation on Ubuntu Server 26.04 LTS.
-- [Daily development](src/pages/daily-use.astro) and [CLI and configuration](src/pages/reference.astro) cover sessions, private previews, rootless Docker, the operator skill, compact reports and named operations.
-- [Security and trust](src/pages/security.astro) and [Operations and recovery](src/pages/recovery.astro) cover permissions, tool upgrades, failures, backup planning and restarts.
-- [Inside the engine](src/pages/architecture.astro) and [Build on Root](src/pages/extend.astro) trace a resource and build a custom Go component.
-- [Recipes for Discourse](src/pages/recipes.astro) combines the systemd user manager, rootless Docker and dv recipes in a separate Go build.
+- [Choose a server](src/pages/docs/platform.astro) and [Get started](src/pages/docs/get-started.astro) cover pre-release installation on Ubuntu Server 26.04 LTS.
+- [Daily development](src/pages/docs/daily-use.astro) and [CLI and configuration](src/pages/docs/reference.astro) cover sessions, private previews, rootless Docker, the operator skill, compact reports and named operations.
+- [Security and trust](src/pages/docs/security.astro) and [Operations and recovery](src/pages/docs/recovery.astro) cover permissions, tool upgrades, failures, backup planning and restarts.
+- [Inside the engine](src/pages/docs/architecture.astro) and [Build on Root](src/pages/docs/extend.astro) trace a resource and build a custom Go component.
+- [Recipes for Discourse](src/pages/docs/recipes.astro) combines the systemd user manager, rootless Docker and dv recipes in a separate Go build.
 
 Use the magnifying glass or press `/` to search. The first query loads the guide HTML from the same site. [Search.astro](src/components/Search.astro) builds an index in memory and keeps search terms in the browser. Each section begins with an `h2` whose ID matches the guide contents. Keep the index links and [guide list](src/data/site.ts) current when adding sections.
 

@@ -1,7 +1,7 @@
 ---
-import Guide from '../layouts/Guide.astro'
-import Snippet from '../components/Snippet.astro'
-import { clone, docs, repo } from '../data/site'
+import Guide from '../../layouts/Guide.astro'
+import Snippet from '../../components/Snippet.astro'
+import { clone, docs, repo } from '../../data/site'
 
 const sections = [
   { id: 'login', title: 'Your first login' },
@@ -19,12 +19,12 @@ const sections = [
   description="Start a project on your server, open a private preview in your laptop’s browser and come back to the same terminal after you disconnect."
   category="Developer guide"
   sections={sections}
-  next={{ href: '/reference/', title: 'CLI and configuration' }}
+  next={{ href: '/docs/reference/', title: 'CLI and configuration' }}
 >
   <section>
     <h2 id="login">Your first login</h2>
     <p>
-      After <a href="/get-started/">installing Pipal Root</a>, keep the original root
+      After <a href="/docs/get-started/">installing Pipal Root</a>, keep the original root
       session open. In a second terminal on your computer, connect as the developer.
       Replace <code>dev</code> and <code>203.0.113.10</code> with your username and server address
       throughout this guide.
@@ -43,7 +43,7 @@ command -v mise gh hc nvim`} />
     <aside>
       <strong>Keep administration separate.</strong> Pipal Root grants the developer
       no sudo privileges. Use this account for code, editors and agents. Keep root for
-      host changes. If login fails, <a href="/recovery/#access">check the key and SSH policy</a>
+      host changes. If login fails, <a href="/docs/recovery/#access">check the key and SSH policy</a>
       before closing your working connection.
     </aside>
   </section>
@@ -82,9 +82,9 @@ node --version`} />
     <p>
       If you selected <code>agents.codex = true</code>, run <code>codex login</code>
       as the developer when you’re ready to use it. Keep account credentials out of
-      the machine configuration. Review <a href="/security/">security and trust</a>
+      the machine configuration. Review <a href="/docs/security/">security and trust</a>
       before giving a tool access to private projects. To check for a newer release,
-      <a href="/reference/#upgrade">preview a Workbench upgrade</a> as the developer.
+      <a href="/docs/reference/#upgrade">preview a Workbench upgrade</a> as the developer.
     </p>
   </section>
 
@@ -118,7 +118,7 @@ nvim docs/cli.md`} />
 ln -sT "$PWD/.agents/skills/pipal-root" ~/.agents/skills/pipal-root`} />
     <Snippet label="Server · developer · Claude Code" copyLabel="Copy Claude Code skill setup" code={`mkdir -p ~/.claude/skills &&
 ln -sT "$PWD/.agents/skills/pipal-root" ~/.claude/skills/pipal-root`} />
-    <p>Open a fresh session in the other project. For a custom build, follow its operator instructions and use its installed command to <a href="/reference/#run">discover operations</a>.</p>
+    <p>Open a fresh session in the other project. For a custom build, follow its operator instructions and use its installed command to <a href="/docs/reference/#run">discover operations</a>.</p>
   </section>
 
   <section>
@@ -191,7 +191,7 @@ hc attach work`} />
     <h2 id="containers">Use rootless Docker</h2>
     <p>
       With <code>docker.rootless = true</code>, the stock build prepares Docker packages and linger.
-      It leaves the developer’s user service unchecked. If a <a href="/recipes/#verify">custom recipe</a>
+      It leaves the developer’s user service unchecked. If a <a href="/docs/recipes/#verify">custom recipe</a>
       has already configured it, verify the service and skip the installer.
       For a fresh installation, check prerequisites in a real developer SSH login.
     </p>
@@ -214,12 +214,12 @@ docker context show`} />
     <h2 id="handoff">Pick up tomorrow</h2>
     <ul>
       <li>Save your files. Run <code>git status --short --branch</code> and push commits you want to keep to a remote you control.</li>
-      <li>Include uncommitted work, local data and databases in your <a href="/recovery/#backups">backup plan</a>.</li>
+      <li>Include uncommitted work, local data and databases in your <a href="/docs/recovery/#backups">backup plan</a>.</li>
       <li>Detach from <code>work</code> and close your SSH connection. To return, log in again and run <code>hc attach work</code>.</li>
     </ul>
     <p>
       If you repeat the same setup across projects, see how to
-      <a href="/extend/">add a named script</a> and inspect its last attempt from Pipal Root.
+      <a href="/docs/extend/">add a named script</a> and inspect its last attempt from Pipal Root.
     </p>
   </section>
 </Guide>

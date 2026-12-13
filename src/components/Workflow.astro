@@ -17,7 +17,7 @@ const initial = 'plan'
         </button>
       ))}
     </div>
-    <a class="text-link" href="/reference/">CLI reference <Icon name="arrow" size={15} /></a>
+    <a class="text-link" href="/docs/reference/">CLI reference <Icon name="arrow" size={15} /></a>
   </div>
   <div class="demo" aria-live="polite">
     {examples.map(({ id, args, explanation, excerpt, output }) => (
@@ -42,7 +42,7 @@ const initial = 'plan'
             <button type="button" data-show={id} class="js-only">Full transcript <Icon name="external" size={14} /></button>
           </div>
         </div>
-        <p class="explanation">{explanation} {id === 'upgrade' && <a href="/reference/#upgrade">See supported tools</a>}</p>
+        <p class="explanation">{explanation} {id === 'upgrade' && <a href="/docs/reference/#upgrade">See supported tools</a>}</p>
         <dialog id={`transcript-${id}`} aria-labelledby={`caption-${id}`}>
           <div class="bar">
             <span id={`caption-${id}`}># pipal-root {args}</span>

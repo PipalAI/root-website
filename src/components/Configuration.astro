@@ -56,7 +56,7 @@ const presets = [
       </div>
       <div class="controls">
         <button type="reset"><Icon name="reset" size={16} /> Reset to defaults</button>
-        <a href="/reference/#configuration">Configuration reference <Icon name="arrow" size={14} /></a>
+        <a href="/docs/reference/#configuration">Configuration reference <Icon name="arrow" size={14} /></a>
       </div>
     </form>
     <div class="preview">
@@ -70,7 +70,7 @@ const presets = [
         </div>
         <pre><code id="toml">{lines.map(({key, value, section}) => <span class="line">{section && <b>[{section}]</b>}{key && <>{key} = <span class="value" data-key={key}>{value}</span></>}{'\n'}</span>)}</code></pre>
       </div>
-      <p class="note">Use these settings in <a href="/get-started/#review-the-configuration">step 5 of the guide</a>. Review <code>/etc/pipal-root/config.toml</code> and run <code>pipal-root plan</code>. Turning a switch off leaves existing installations in place.</p>
+      <p class="note">Use these settings in <a href="/docs/get-started/#review-the-configuration">step 5 of the guide</a>. Review <code>/etc/pipal-root/config.toml</code> and run <code>pipal-root plan</code>. Turning a switch off leaves existing installations in place.</p>
       <noscript><a class="text-link" href={repo + '/blob/main/examples/minimal.toml'}>Open the starter configuration</a></noscript>
     </div>
   </div>

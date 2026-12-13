@@ -1,9 +1,9 @@
 ---
-import Guide from '../layouts/Guide.astro'
-import Snippet from '../components/Snippet.astro'
-import { docs, repo } from '../data/site'
-import firstPlan from '../data/cli/fresh-cloud-plan.txt?raw'
-import repeatPlan from '../data/cli/fresh-cloud-clean-plan.txt?raw'
+import Guide from '../../layouts/Guide.astro'
+import Snippet from '../../components/Snippet.astro'
+import { docs, repo } from '../../data/site'
+import firstPlan from '../../data/cli/fresh-cloud-plan.txt?raw'
+import repeatPlan from '../../data/cli/fresh-cloud-clean-plan.txt?raw'
 
 const sections = [
   { id: 'overview', title: 'How a command runs' },
@@ -70,7 +70,7 @@ const codeMap = [
   category="Contributor guide"
   description="Follow one line of a plan through the Go source. See why Root checks the same path more than once and when it leaves a file alone."
   sections={sections}
-  next={{ href: '/extend/', title: 'Build on Root' }}
+  next={{ href: '/docs/extend/', title: 'Build on Root' }}
 >
   <section>
     <h2 id="overview">How a command runs</h2>
@@ -96,7 +96,7 @@ const codeMap = [
     <p>
       The result travels back to the engine as one row in the report. Each invocation
       reads the host again. You can inspect the machine with
-      <a href="/reference/#plan"><code>plan</code></a>, change a file by hand,
+      <a href="/docs/reference/#plan"><code>plan</code></a>, change a file by hand,
       then run the command again to see the effect.
     </p>
     <h3>Why order matters</h3>
@@ -116,7 +116,7 @@ const codeMap = [
       A custom build appends components in the order passed to <code>root.Main</code>.
       Root checks <code>Requires</code> against the names already listed. Missing or
       late dependencies fail with exit 2, even for <code>version</code>. A built-in
-      counts when its switches are off, so a <a href="/recipes/#plan">Docker recipe</a>
+      counts when its switches are off, so a <a href="/docs/recipes/#plan">Docker recipe</a>
       also checks the switch and the machine’s actual state.
     </p>
   </section>
@@ -192,7 +192,7 @@ const codeMap = [
   <section>
     <h2 id="lifecycle">The apply lifecycle</h2>
     <p>
-      <a href="/reference/#apply"><code>pipal-root apply</code></a> always prepares a
+      <a href="/docs/reference/#apply"><code>pipal-root apply</code></a> always prepares a
       fresh plan. The CLI checks the platform, root privileges, installed executable
       and configuration before calling
       <a href={source('internal/engine/apply.go')}><code>engine.Apply</code></a>.
@@ -203,7 +203,7 @@ const codeMap = [
       <li><strong>Confirm pending work.</strong> Declining stops the command before it opens a log. The state directory and lock file can remain on disk.</li>
       <li><strong>Open a command log.</strong> Root prints the path. Even an apply with no pending work opens a fresh log.</li>
       <li><strong>Recheck each item.</strong> Skip anything that’s already present. Apply each remaining change in order and stop on the first error.</li>
-      <li><strong>Close the log and release the lock.</strong> On success the full report prints next steps for the developer and administrator. <a href="/reference/#compact">Compact output</a> keeps only the SSH login reminder when enabled.</li>
+      <li><strong>Close the log and release the lock.</strong> On success the full report prints next steps for the developer and administrator. <a href="/docs/reference/#compact">Compact output</a> keeps only the SSH login reminder when enabled.</li>
     </ol>
     <aside>
       <strong>Approval has a limit.</strong> Suppose an extension plans to create
@@ -215,7 +215,7 @@ const codeMap = [
     <p>
       Earlier successful changes survive a later failure. On retry, the next
       inspection picks up what’s already there. For a broken connection or failed
-      package install, follow the <a href="/recovery/#interrupted">recovery steps</a>
+      package install, follow the <a href="/docs/recovery/#interrupted">recovery steps</a>
       before retrying.
     </p>
     <h3>How a tool upgrade reuses apply</h3>
@@ -245,7 +245,7 @@ const codeMap = [
     <p>
       Root runs built-in commands with a fixed list of arguments. Work in a
       developer’s home goes through <code>DevQuery</code> and <code>DevRun</code>
-      as that account. The <a href="/security/">security guide</a> explains
+      as that account. The <a href="/docs/security/">security guide</a> explains
       how Root handles permissions, external software and SSH access.
     </p>
     <h3>One interface, two hosts</h3>

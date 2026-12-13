@@ -1,7 +1,7 @@
 ---
-import Guide from '../layouts/Guide.astro'
-import Snippet from '../components/Snippet.astro'
-import { docs } from '../data/site'
+import Guide from '../../layouts/Guide.astro'
+import Snippet from '../../components/Snippet.astro'
+import { docs } from '../../data/site'
 
 const sections = [
   { id: 'checks', title: 'Routine checks' },
@@ -19,7 +19,7 @@ const sections = [
   description="Check a running server, recover from a dropped connection during setup and rehearse a restore before you need one."
   category="Operator guide"
   sections={sections}
-  next={{ href: '/architecture/', title: 'Inside the engine' }}
+  next={{ href: '/docs/architecture/', title: 'Inside the engine' }}
 >
   <section>
     <h2 id="checks">Routine checks</h2>
@@ -31,10 +31,10 @@ const sections = [
     <Snippet copyLabel="Copy host inspection commands" label="Server · root" code={`pipal-root status --exit-code
 pipal-root doctor
 systemctl --failed`} />
-    <p>For a shorter routine check, use <a href="/reference/#compact"><code>pipal-root status --compact --exit-code</code></a> and <code>pipal-root doctor --compact</code>. Return to full output to review preserved files or manual steps.</p>
+    <p>For a shorter routine check, use <a href="/docs/reference/#compact"><code>pipal-root status --compact --exit-code</code></a> and <code>pipal-root doctor --compact</code>. Return to full output to review preserved files or manual steps.</p>
     <h3>Does the machine match the configuration?</h3>
     <p>
-      Read the message beside each <a href="/reference/#status">status</a> entry.
+      Read the message beside each <a href="/docs/reference/#status">status</a> entry.
       With <code>--exit-code</code>, the command returns <code>10</code> if there’s
       work to do or a script needs attention. Plain <code>status</code> returns
       <code>0</code> whenever inspection succeeds.
@@ -45,11 +45,11 @@ systemctl --failed`} />
       <dt><code>pending</code></dt>
       <dd>Review the proposed change with <code>pipal-root plan</code>. Check its effects on access and existing data before approving it.</dd>
       <dt><code>attention</code></dt>
-      <dd>A script check may be unavailable or unhealthy, or the last attempt may have failed or stopped early. Investigate before repeating the operation. A successful <a href="/reference/#run">named run</a> clears the earlier failed attempt.</dd>
+      <dd>A script check may be unavailable or unhealthy, or the last attempt may have failed or stopped early. Investigate before repeating the operation. A successful <a href="/docs/reference/#run">named run</a> clears the earlier failed attempt.</dd>
     </dl>
     <h3>Is the host healthy?</h3>
     <p>
-      <a href="/reference/#doctor">Doctor</a> checks eleven aspects of a supported host.
+      <a href="/docs/reference/#doctor">Doctor</a> checks eleven aspects of a supported host.
       A failed finding returns <code>1</code>. Read warnings and unknown results even
       when it returns <code>0</code>. Check the failed systemd units separately to
       identify any services that need repair.
@@ -65,7 +65,7 @@ systemctl --failed`} />
     <h2 id="upgrades">Upgrade a Workbench tool</h2>
     <p>To update an installed tool independently of <a href="#versions">the Root binary</a>, preview one release at a time. For example, with Codex enabled, check the publisher’s current stable release and compare the launcher paths in the plan.</p>
     <Snippet label="Server · developer" copyLabel="Copy Codex upgrade preview" code="pipal-root upgrade codex --latest" />
-    <p>Review the <a href="/security/#downloads">download source and checksum</a>. Each invocation looks up the release again. If you want the version compiled into Root, omit <code>--latest</code> from both commands. For an approved update, use the root session.</p>
+    <p>Review the <a href="/docs/security/#downloads">download source and checksum</a>. Each invocation looks up the release again. If you want the version compiled into Root, omit <code>--latest</code> from both commands. For an approved update, use the root session.</p>
     <Snippet label="Server · root" copyLabel="Copy Codex upgrade command" code="pipal-root upgrade codex --latest --yes" />
     <p>Keep the old and new paths from the report. Check which executable your developer shell finds. A user installation earlier on PATH can hide the launcher under <code>/usr/local/bin</code>.</p>
     <Snippet label="Server · developer" copyLabel="Copy launcher and version checks" code={`command -v codex
@@ -77,7 +77,7 @@ codex --version`} />
       <li>An interruption can leave a new version directory without a launcher. Verify it is unused before moving it aside. Root refuses occupied destinations, foreign launchers and downgrades.</li>
       <li>For a regression, use the <a href={docs('operations.md#restore-the-previous-codex-launcher')}>manual launcher recovery procedure</a> with the exact paths from your upgrade. It checks the retained release under the shared lock. Verify the result again as the developer.</li>
     </ul>
-    <p>See the <a href="/reference/#upgrade">supported tools</a> before selecting another launcher. The <a href="/recipes/#update-dv">Discourse dv updater</a> is a separate operation that requires a specific mise release.</p>
+    <p>See the <a href="/docs/reference/#upgrade">supported tools</a> before selecting another launcher. The <a href="/docs/recipes/#update-dv">Discourse dv updater</a> is a separate operation that requires a specific mise release.</p>
   </section>
 
   <section>
@@ -130,7 +130,7 @@ ufw status verbose`} />
     <p>
       If the policy locks out new sessions, use the open root session or provider
       console. Check which file changed before following the undo instructions
-      printed in the plan. Review the <a href="/security/">security guide</a>
+      printed in the plan. Review the <a href="/docs/security/">security guide</a>
       before retrying. If you enabled <a href={docs('baseline.md#tailscale')}>Tailscale</a>,
       enrol the host separately and retain a working SSH recovery path.
     </p>
@@ -199,7 +199,7 @@ pipal-root status --exit-code`} />
         <tr><td>2</td><td>Unreadable configuration or invalid key</td><td>Create the starter with <code>pipal-root init</code> if absent, or pass the correct <code>--config</code> path. Fix all listed keys together.</td></tr>
         <tr><td>3</td><td>Unsupported platform</td><td>Check for Ubuntu Server 26.04 LTS on amd64 with systemd as PID 1. Arm64 requires explicit experimental opt-in.</td></tr>
         <tr><td>4</td><td>Another command holds the lock</td><td>Wait for the active apply, confirmed upgrade or named run to finish, then retry.</td></tr>
-        <tr><td>1</td><td>Root session or installed executable required</td><td>Use a root SSH login and the executable installed by <code>install.sh</code>. Check <a href="/get-started/">installation</a> if running from a checkout.</td></tr>
+        <tr><td>1</td><td>Root session or installed executable required</td><td>Use a root SSH login and the executable installed by <code>install.sh</code>. Check <a href="/docs/get-started/">installation</a> if running from a checkout.</td></tr>
         <tr><td>1</td><td>Untrusted configuration</td><td>Inspect the named path and its parents. The configuration path needs root ownership and must prevent group and world writes.</td></tr>
         <tr><td>1</td><td>Proposed home occupied</td><td>Inspect the existing files before making changes. Choose another account name or preserve the directory elsewhere.</td></tr>
         <tr><td>1</td><td>Apt or dpkg failed</td><td>Read Apt’s <code>E:</code> lines. Check sources, connectivity, package locks and the output of <code>dpkg --audit</code> before retrying.</td></tr>
@@ -207,7 +207,7 @@ pipal-root status --exit-code`} />
     </table>
     <p>
       A named script can also return its own exit code. See the
-      <a href="/reference/#exit-codes">command reference</a> and the
+      <a href="/docs/reference/#exit-codes">command reference</a> and the
       <a href={docs('operations.md#when-a-command-stops')}>full failure table</a>
       for other cases.
     </p>
@@ -217,7 +217,7 @@ pipal-root status --exit-code`} />
     <h2 id="reboot">Plan a reboot</h2>
     <p>
       Schedule a maintenance window, save open work and check your backup before
-      rebooting. A <a href="/daily-use/#sessions">persistent terminal</a> survives
+      rebooting. A <a href="/docs/daily-use/#sessions">persistent terminal</a> survives
       a disconnected client. The server shuts down its processes on reboot.
       Make sure services you rely on can start again.
     </p>
@@ -275,7 +275,7 @@ docker context show`} />
     <h2 id="versions">Change the Root version</h2>
     <p>
       For an upgrade, verify the newer archive and follow the
-      <a href="/get-started/">installer steps</a> as root. The installer keeps
+      <a href="/docs/get-started/">installer steps</a> as root. The installer keeps
       earlier releases under <code>/opt/pipal-root</code> and switches the
       <code>current</code> link. Review configuration changes separately with
       <code>pipal-root plan</code>.

@@ -1,7 +1,7 @@
 ---
-import Guide from '../layouts/Guide.astro'
-import Snippet from '../components/Snippet.astro'
-import { buildCustom, docs, modulePath, repo } from '../data/site'
+import Guide from '../../layouts/Guide.astro'
+import Snippet from '../../components/Snippet.astro'
+import { buildCustom, docs, modulePath, repo } from '../../data/site'
 
 const sections = [
   { id: 'example', title: 'The webapp example' },
@@ -48,13 +48,13 @@ func workspace(cfg root.Config) root.Component {
   category="Development"
   description="Compile your own Pipal Root binary. Start with the webapp example to install PostgreSQL and Redis, initialize a repository as the developer and run a named operation."
   sections={sections}
-  next={{ href: '/recipes/', title: 'Recipes for Discourse' }}
+  next={{ href: '/docs/recipes/', title: 'Recipes for Discourse' }}
 >
   <h2 id="example">The webapp example</h2>
   <p>Root reads machine settings from TOML. To add behavior, write a Go component and compile it into a separate executable. That executable runs the built-ins first, then your components in the order you register them. The configuration, lock and logs are shared with the standard binary.</p>
   <p>Start at the top of a trusted <a href={repo}>Pipal Root checkout</a> with Go 1.27 or newer. The <a href={source + 'go.mod'}>example module</a> imports <code>{modulePath}</code> as <code>root</code> and points to the surrounding checkout. You can test it without publishing a module or installing anything on a server.</p>
   <Snippet label="Local · Pipal Root checkout" code="cd examples/webapp" />
-  <aside><strong>Use a disposable server for the installation.</strong> The example installs real database packages and systemd units. For the server steps, start with an Ubuntu Server 26.04 LTS amd64 machine you’ve set up using <a href="/get-started/">Get started</a>. Keep the root session and provider console available.</aside>
+  <aside><strong>Use a disposable server for the installation.</strong> The example installs real database packages and systemd units. For the server steps, start with an Ubuntu Server 26.04 LTS amd64 machine you’ve set up using <a href="/docs/get-started/">Get started</a>. Keep the root session and provider console available.</aside>
 
   <h2 id="component">Read the component</h2>
   <p>Open <a href={source + 'main.go'}>main.go</a>. The entry point passes <code>webapp</code> to <code>root.Main</code>. Root calls <code>webapp</code> with the configuration and gets a named component back. Its first three resources describe the packages, a file for the administrator and a directory for the developer.</p>
@@ -73,7 +73,7 @@ root.DeveloperDir(cfg.Developer, "projects/webapp"),`}
     <dt>root.DeveloperDir</dt>
     <dd>Resolves the relative path inside the configured developer’s home. It runs as that account, so the developer owns the new directory from the start.</dd>
   </dl>
-  <p>Later in the example, <code>root.OwnedFile</code> declares a helper at <code>/usr/local/lib/webapp/check</code>. The component needs to update this file when the helper changes. That makes it different from the administrator’s configuration. Reserve owned paths carefully and review <a href="/security/#files">which files Root can replace</a>.</p>
+  <p>Later in the example, <code>root.OwnedFile</code> declares a helper at <code>/usr/local/lib/webapp/check</code>. The component needs to update this file when the helper changes. That makes it different from the administrator’s configuration. Reserve owned paths carefully and review <a href="/docs/security/#files">which files Root can replace</a>.</p>
 
   <h2 id="scripts">Follow the scripts</h2>
   <p>The next resource turns the empty directory into a Git repository. The check looks for Git’s <code>HEAD</code> file. When it’s missing, apply runs the action in the developer’s home and repeats the check.</p>
@@ -119,7 +119,7 @@ webapp-root version`} />
   <p>Look for <code>Extra components: webapp</code> in the output. If you later invoke the standard binary, it will only see the built-in resources.</p>
 
   <h2 id="apply">Plan and apply</h2>
-  <p>The example uses the same <a href="/reference/#configuration">configuration</a> as the machine you set up earlier. Review the entire plan, including any pending changes to the built-ins. The example’s resource identifiers begin with <code>webapp/</code>.</p>
+  <p>The example uses the same <a href="/docs/reference/#configuration">configuration</a> as the machine you set up earlier. Review the entire plan, including any pending changes to the built-ins. The example’s resource identifiers begin with <code>webapp/</code>.</p>
   <Snippet label="Server · root" copyLabel="Copy webapp plan command" code="webapp-root plan" />
   <p>Expect the Git setup, a helper, script files and two systemd units. The helper gets a shell syntax check after publication. Each new unit triggers <code>systemctl daemon-reload</code>. Starting or enabling the hourly timer is your decision. If you’re ready to make those changes, run apply and confirm its plan.</p>
   <Snippet label="Server · root" copyLabel="Copy webapp apply command" code="webapp-root apply" />
@@ -134,13 +134,13 @@ echo "$?"`} />
   <p>List the compiled operations, then ask for the one you intend to use. Help shows the identity, timeout and summary. Check installation and recent results separately with <code>status</code>.</p>
   <Snippet label="Server · any account" copyLabel="Copy webapp operation help" code={`webapp-root run --help
 webapp-root run webapp/echo --help`} />
-  <p>If you have a protected, root-only input file at the path below, use it to supply the example secret. The <a href="/reference/#secret">secret command</a> stores the bytes from standard input. The example checks the resulting file’s metadata without reading its contents.</p>
+  <p>If you have a protected, root-only input file at the path below, use it to supply the example secret. The <a href="/docs/reference/#secret">secret command</a> stores the bytes from standard input. The example checks the resulting file’s metadata without reading its contents.</p>
   <Snippet label="Server · root" copyLabel="Copy webapp secret command" code="webapp-root secret webapp-token < /root/webapp-token.input" />
   <p>You can run the echo operation even if you skip the secret. Start it from the root session. It runs immediately as the developer, without confirmation. Use public sample input. The operation copies everything it receives to standard output. Root sends its own messages to standard error.</p>
   <Snippet label="Server · root" copyLabel="Copy echo operation and status check" code={String.raw`printf 'hello\n' | webapp-root run webapp/echo
 webapp-root status --exit-code`} />
   <p>Look for <code>hello</code> and then <code>exit=0</code> on the <code>webapp/echo</code> row. Once the secret check and all other checks pass, status returns <code>0</code>. A failed operation stays on record through an apply. A successful rerun replaces that result.</p>
-  <aside><strong>If the script changes</strong> Root refuses to run a body that differs from the compiled declaration. Review the new plan and apply it before retrying the operation. If an attempt has no recorded exit, <a href="/recovery/#interrupted">check for unfinished work</a> first.</aside>
+  <aside><strong>If the script changes</strong> Root refuses to run a body that differs from the compiled declaration. Review the new plan and apply it before retrying the operation. If an attempt has no recorded exit, <a href="/docs/recovery/#interrupted">check for unfinished work</a> first.</aside>
 
   <h2 id="customize">Write your own component</h2>
   <p>For a smaller project, start a separate module beside your <code>pipal-root</code> checkout. This example adds a directory and a starter README. A developer can edit that file afterwards without losing the edit on the next apply.</p>
@@ -195,7 +195,7 @@ ${buildCustom('workspace-root')}`} />
     <dt>Files and permissions</dt>
     <dd>Use <code>root.EmbeddedText</code> to read fixed paths from an <code>embed.FS</code>. Test the factory, since a missing file panics during declaration. Wrap a protected resource with <code>root.Unless(item, root.NeedsRoot)</code> to skip inspection as the developer. File permissions still control access.</dd>
     <dt>Named operations</dt>
-    <dd>Use <code>root.DeveloperOperation</code> for work in the developer account. Reserve <code>root.RootOperation</code> for privileged tasks. Pass the local name, summary, timeout and compiled body. See the <a href="/recipes/#update-dv">dv updater</a> for an example.</dd>
+    <dd>Use <code>root.DeveloperOperation</code> for work in the developer account. Reserve <code>root.RootOperation</code> for privileged tasks. Pass the local name, summary, timeout and compiled body. See the <a href="/docs/recipes/#update-dv">dv updater</a> for an example.</dd>
   </dl>
   <p>The Go API can change before 1.0. Record the checkout revision you used and retest on updates. The <a href={repo + '/blob/main/root.go'}>public Go API</a> and <a href={docs('build-on-root.md')}>author guide</a> cover additional resources, permitted commands and timers.</p>
 </Guide>

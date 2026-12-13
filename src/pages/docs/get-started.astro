@@ -1,8 +1,8 @@
 ---
-import Guide from '../layouts/Guide.astro'
-import Snippet from '../components/Snippet.astro'
-import { steps } from '../data/guide'
-import { version } from '../data/site'
+import Guide from '../../layouts/Guide.astro'
+import Snippet from '../../components/Snippet.astro'
+import { steps } from '../../data/guide'
+import { version } from '../../data/site'
 
 const guide = steps.map((step, index) => ({
   ...step,
@@ -15,10 +15,10 @@ const guide = steps.map((step, index) => ({
   category="Installation"
   description={`Pipal Root ${version} is a pre-release. Build it on your computer, then use the offline installer on your server.`}
   sections={[{ id: 'before-you-begin', title: 'Before you begin' }, ...guide]}
-  next={{ href: '/daily-use/', title: 'Daily development' }}
+  next={{ href: '/docs/daily-use/', title: 'Daily development' }}
 >
   <h2 id="before-you-begin">Before you begin</h2>
-  <p>Use Git and Go 1.27 or newer on your computer. You’ll need a fresh Ubuntu Server 26.04 LTS machine on amd64 with systemd as PID 1. Check the <a href="/platform/">server sizing guide</a> if you’re still choosing a host.</p>
+  <p>Use Git and Go 1.27 or newer on your computer. You’ll need a fresh Ubuntu Server 26.04 LTS machine on amd64 with systemd as PID 1. Check the <a href="/docs/platform/">server sizing guide</a> if you’re still choosing a host.</p>
   <p>Sign in as root with an SSH key and make sure you have console or rescue access from your provider. Keep that recovery path available throughout setup.</p>
   {guide.map((step, i) => (
     <section>
@@ -33,12 +33,12 @@ const guide = steps.map((step, index) => ({
           {block.note && <p class="note">{block.note}</p>}
         </>
       ))}
-      {step.id === 'plan-and-apply' && <p>Unsure about a change? Check the <a href="/reference/#plan">plan format</a> or review <a href="/security/">how Root handles keys and permissions</a> before confirming.</p>}
-      {step.id === 'test-both-logins' && <p>If you can’t sign in, follow the <a href="/recovery/#access">SSH recovery steps</a> from the session you kept open.</p>}
-      {step.id === 'start-working-as-dev' && <p>Follow the <a href="/daily-use/#containers">rootless Docker checks</a> in your developer session. The stock build prepares the host and leaves the user service to you.</p>}
+      {step.id === 'plan-and-apply' && <p>Unsure about a change? Check the <a href="/docs/reference/#plan">plan format</a> or review <a href="/docs/security/">how Root handles keys and permissions</a> before confirming.</p>}
+      {step.id === 'test-both-logins' && <p>If you can’t sign in, follow the <a href="/docs/recovery/#access">SSH recovery steps</a> from the session you kept open.</p>}
+      {step.id === 'start-working-as-dev' && <p>Follow the <a href="/docs/daily-use/#containers">rootless Docker checks</a> in your developer session. The stock build prepares the host and leaves the user service to you.</p>}
     </section>
   ))}
-  <p>Use <a href="/daily-use/#sessions">a named terminal session</a> for jobs you want to leave running. Run <a href="/reference/#status"><code>pipal-root status</code></a> to compare the server with your configuration and <a href="/reference/#doctor"><code>pipal-root doctor</code></a> for a health check.</p>
+  <p>Use <a href="/docs/daily-use/#sessions">a named terminal session</a> for jobs you want to leave running. Run <a href="/docs/reference/#status"><code>pipal-root status</code></a> to compare the server with your configuration and <a href="/docs/reference/#doctor"><code>pipal-root doctor</code></a> for a health check.</p>
 </Guide>
 <style>
   h2 span { color: var(--green); font: 550 1.05rem/1 var(--mono); margin-right: .9rem; }

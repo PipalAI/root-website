@@ -1,21 +1,21 @@
 ---
-import Guide from '../layouts/Guide.astro'
-import Snippet from '../components/Snippet.astro'
-import { docs, version } from '../data/site'
+import Guide from '../../layouts/Guide.astro'
+import Snippet from '../../components/Snippet.astro'
+import { docs, version } from '../../data/site'
 import {
   commands, doctorSummary, exitCodes, files, findings, options,
   projectAfter, projectBefore, sections, starter,
-} from '../data/reference'
+} from '../../data/reference'
 ---
 <Guide
   title="CLI and configuration"
   description="Choose the right pipal-root command, read its output and check exactly what each setting changes on your server."
   category="Reference"
   sections={sections}
-  next={{ href: '/security/', title: 'Security and trust' }}
+  next={{ href: '/docs/security/', title: 'Security and trust' }}
 >
   <h2 id="commands">Commands</h2>
-  <p>On a new machine, start with the <a href="/get-started/">installation guide</a>. Use <code>pipal-root --help</code> to list commands. For a <a href="/extend/#build">custom build</a>, use the command name in its help. All builds share the same paths for configuration, secrets and state.</p>
+  <p>On a new machine, start with the <a href="/docs/get-started/">installation guide</a>. Use <code>pipal-root --help</code> to list commands. For a <a href="/docs/extend/#build">custom build</a>, use the command name in its help. All builds share the same paths for configuration, secrets and state.</p>
   <table aria-label="Which command to use and who can run it">
     <thead><tr><th scope="col">Command</th><th scope="col">Run as</th><th scope="col">Purpose</th></tr></thead>
     <tbody>
@@ -24,7 +24,7 @@ import {
       ))}
     </tbody>
   </table>
-  <p>Host checks target <a href="/platform/">Ubuntu Server 26.04 LTS on amd64</a>. Commands that change the machine also need systemd as PID 1. On arm64, pass <code>--allow-experimental-platform</code> to the installer and to each command that checks the platform.</p>
+  <p>Host checks target <a href="/docs/platform/">Ubuntu Server 26.04 LTS on amd64</a>. Commands that change the machine also need systemd as PID 1. On arm64, pass <code>--allow-experimental-platform</code> to the installer and to each command that checks the platform.</p>
 
   <h2 id="version">version</h2>
   <Snippet code="pipal-root version" label="Any account" copyLabel="Copy version command" />
@@ -51,11 +51,11 @@ import {
   <p>The report ends with a pending count or <code>Nothing to change.</code> An inspection error stops the report at the item that failed. You can <a href="/#how-it-works">read the complete sample plan</a> before you run your own.</p>
 
   <h2 id="apply">apply</h2>
-  <p>Back up any data you need to keep. Root has no rollback. If you’re changing SSH or firewall settings, keep the root session and provider console available until you have <a href="/get-started/#test-both-logins">tested both logins</a> in a second terminal.</p>
+  <p>Back up any data you need to keep. Root has no rollback. If you’re changing SSH or firewall settings, keep the root session and provider console available until you have <a href="/docs/get-started/#test-both-logins">tested both logins</a> in a second terminal.</p>
   <Snippet code="pipal-root apply" label="Server · root" copyLabel="Copy apply command" />
   <p>Root checks the installed executable and configuration, takes the lock and prints a fresh plan. If there’s work to do, you’ll see <code>Apply these changes? [y/N]</code>. Enter <code>y</code> or <code>yes</code> to proceed. Pressing Enter declines and returns exit code 1.</p>
-  <p>After you confirm, Root prints the log path and <a href="/architecture/">rechecks each pending item</a> before touching it. It skips work that’s already done. At the end, follow the commands printed for the developer and root sessions.</p>
-  <aside><strong>After an interruption</strong> Reconnect, run <code>pipal-root plan</code> and check what remains. Earlier changes stay on disk. If a package command failed, follow the <a href="/recovery/">recovery guide</a> before retrying.</aside>
+  <p>After you confirm, Root prints the log path and <a href="/docs/architecture/">rechecks each pending item</a> before touching it. It skips work that’s already done. At the end, follow the commands printed for the developer and root sessions.</p>
+  <aside><strong>After an interruption</strong> Reconnect, run <code>pipal-root plan</code> and check what remains. Earlier changes stay on disk. If a package command failed, follow the <a href="/docs/recovery/">recovery guide</a> before retrying.</aside>
 
   <h2 id="upgrade">upgrade</h2>
   <p>Upgrade one installed Workbench tool without rebuilding Root. Choose <code>codex</code>, <code>gh</code>, <code>herdr-core</code> (the <code>hc</code> command), <code>mise</code> or <code>tree-sitter</code>. Codex requires <code>agents.codex = true</code>. Ordinary <code>apply</code> preserves existing launchers.</p>
@@ -64,7 +64,7 @@ pipal-root upgrade codex --latest`} label="Server · preview only" copyLabel="Co
   <p>The first command targets the version and SHA-256 compiled into Root. The second asks the publisher for the latest stable release and digest for this architecture. Both show the plan without downloading the package, taking the lock or opening a log.</p>
   <aside><strong>Each lookup is independent.</strong> If the publisher releases a newer version after your preview, the confirmed <code>--latest</code> command can select it. Omit <code>--latest</code> from both commands to stay with the compiled version.</aside>
   <Snippet code="pipal-root upgrade codex --latest --yes" label="Server · root · install" copyLabel="Copy confirmed Codex upgrade" />
-  <p>With <code>--yes</code>, Root takes the shared lock and prints its own plan. It verifies the download, switches the managed launcher and keeps the previous version on disk. It skips unrelated resources and extension probes. An up-to-date launcher stays in place. See <a href="/recovery/#upgrades">how to verify the result or recover a launcher</a>.</p>
+  <p>With <code>--yes</code>, Root takes the shared lock and prints its own plan. It verifies the download, switches the managed launcher and keeps the previous version on disk. It skips unrelated resources and extension probes. An up-to-date launcher stays in place. See <a href="/docs/recovery/#upgrades">how to verify the result or recover a launcher</a>.</p>
 
   <h2 id="status">status</h2>
   <Snippet code="pipal-root status --exit-code" label="Server · developer or root" copyLabel="Copy status command" />
@@ -75,7 +75,7 @@ pipal-root upgrade codex --latest`} label="Server · preview only" copyLabel="Co
 
   <h2 id="doctor">doctor</h2>
   <Snippet code="pipal-root doctor" label="Server · any account" copyLabel="Copy doctor command" />
-  <p>Run this before setup or during <a href="/daily-use/">daily use</a>. Root can check the host before a configuration exists. Use the root session for the developer sudo policy and root SSH checks.</p>
+  <p>Run this before setup or during <a href="/docs/daily-use/">daily use</a>. Root can check the host before a configuration exists. Use the root session for the developer sudo policy and root SSH checks.</p>
   <table aria-label="Health checks in report order">
     <thead><tr><th scope="col">Finding</th><th scope="col">What to look for</th></tr></thead>
     <tbody>
@@ -96,7 +96,7 @@ pipal-root upgrade codex --latest`} label="Server · preview only" copyLabel="Co
   <p>The example writes <code>/etc/pipal-root/secrets/app-token</code> with mode <code>0600</code>. Rotation requires a regular file with one link and owner and group both set to root. The command prints the name on success. Run <code>plan</code> again if a component was waiting for this secret.</p>
 
   <h2 id="run">run</h2>
-  <p>The standard binary has no named operations. In a <a href="/extend/">custom build</a>, use <code>run --help</code> to list them or <code>run COMPONENT/NAME --help</code> to inspect one. Both print the ID, execution account, timeout and summary to standard error without reading the configuration or inspecting the host.</p>
+  <p>The standard binary has no named operations. In a <a href="/docs/extend/">custom build</a>, use <code>run --help</code> to list them or <code>run COMPONENT/NAME --help</code> to inspect one. Both print the ID, execution account, timeout and summary to standard error without reading the configuration or inspecting the host.</p>
   <Snippet code={`webapp-root run --help
 webapp-root run webapp/echo --help`} label="Webapp example · help only" copyLabel="Copy operation discovery commands" />
   <p>Use <code>status</code> on the server to check the installed script and its last attempt. The webapp example has an echo operation you can try with public sample text.</p>
@@ -145,7 +145,7 @@ pipal-root status --compact --exit-code`} label="Server · routine checks" copyL
     <dt><code>baseline.tailscale</code></dt>
     <dd>Install Tailscale from its signed apt source. You choose when to join the machine to your network.</dd>
     <dt><code>docker.rootless</code></dt>
-    <dd>Mask the system Docker and containerd units before installing Docker and enabling linger. The stock build leaves <a href="/daily-use/#containers">user service setup</a> to the developer. A <a href="/recipes/#plan">custom recipe</a> can handle this step.</dd>
+    <dd>Mask the system Docker and containerd units before installing Docker and enabling linger. The stock build leaves <a href="/docs/daily-use/#containers">user service setup</a> to the developer. A <a href="/docs/recipes/#plan">custom recipe</a> can handle this step.</dd>
   </dl>
   <p>Use unquoted <code>true</code> or <code>false</code>. Unknown keys and wrong types are errors. Root reports syntax errors by line number so the diagnostic doesn’t repeat the input. A custom binary uses the same schema.</p>
 
@@ -162,7 +162,7 @@ pipal-root status --compact --exit-code`} label="Server · routine checks" copyL
   <h3>Try another configuration</h3>
   <p>To review a candidate file without replacing the default, save it on the server and pass its path to <code>plan</code>.</p>
   <Snippet code="pipal-root plan --config /etc/pipal-root/candidate.toml" label="Server · developer or root" copyLabel="Copy command to preview a candidate configuration" />
-  <p>Supply the same <code>--config</code> path to <code>apply</code> if you decide to make the changes. The file and parent directories must be <a href="/security/">trusted and root-owned</a>. Without <code>--yes</code>, confirmation needs a terminal for both input and output.</p>
+  <p>Supply the same <code>--config</code> path to <code>apply</code> if you decide to make the changes. The file and parent directories must be <a href="/docs/security/">trusted and root-owned</a>. Without <code>--yes</code>, confirmation needs a terminal for both input and output.</p>
 
   <h2 id="files">Files on the server</h2>
   <p>Each inspection reads the machine again. These paths hold the configuration, command history and files Root uses to coordinate changes.</p>

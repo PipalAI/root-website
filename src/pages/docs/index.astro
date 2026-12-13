@@ -1,26 +1,26 @@
 ---
-import Base from '../layouts/Base.astro'
-import Icon from '../components/Icon.astro'
-import Handbook from '../components/Handbook.astro'
-import { resources, version } from '../data/site'
+import Base from '../../layouts/Base.astro'
+import Icon from '../../components/Icon.astro'
+import Handbook from '../../components/Handbook.astro'
+import { resources, version } from '../../data/site'
 
 type GuidePath = typeof resources[number]['href']
 const topics: { title: string; pages: GuidePath[] }[] = [
-  { title: 'Set up', pages: ['/platform/', '/get-started/'] },
-  { title: 'Work on the server', pages: ['/daily-use/', '/reference/'] },
-  { title: 'Run the machine', pages: ['/security/', '/recovery/'] },
-  { title: 'Build your own', pages: ['/architecture/', '/extend/', '/recipes/'] },
+  { title: 'Set up', pages: ['/docs/platform/', '/docs/get-started/'] },
+  { title: 'Work on the server', pages: ['/docs/daily-use/', '/docs/reference/'] },
+  { title: 'Run the machine', pages: ['/docs/security/', '/docs/recovery/'] },
+  { title: 'Build your own', pages: ['/docs/architecture/', '/docs/extend/', '/docs/recipes/'] },
 ]
 const shortcuts: Record<GuidePath, [string, string][]> = {
-  '/platform/': [['sizing','Memory and disk'], ['arm64','Arm64'], ['evidence','Test results']],
-  '/get-started/': [['build-from-source','Build'], ['verify-the-checksum','Verify'], ['plan-and-apply','Plan and apply']],
-  '/daily-use/': [['sessions','Sessions'], ['preview','Web preview'], ['containers','Docker'], ['agents','Agent skill']],
-  '/reference/': [['commands','Commands'], ['configuration','TOML'], ['compact','Compact reports'], ['exit-codes','Exit codes']],
-  '/security/': [['keys','SSH keys'], ['downloads','Downloads'], ['secrets','Secrets']],
-  '/recovery/': [['access','SSH access'], ['interrupted','Retry setup'], ['upgrades','Tool upgrades'], ['backups','Backups']],
-  '/architecture/': [['resources','Resources'], ['lifecycle','Apply lifecycle'], ['code-map','Code map']],
-  '/extend/': [['example','Example app'], ['component','Components'], ['operation','Operations']],
-  '/recipes/': [['build','Build'], ['plan','Recipe IDs'], ['verify','Check Docker'], ['update-dv','Update dv'], ['recovery','Recovery']],
+  '/docs/platform/': [['sizing','Memory and disk'], ['arm64','Arm64'], ['evidence','Test results']],
+  '/docs/get-started/': [['build-from-source','Build'], ['verify-the-checksum','Verify'], ['plan-and-apply','Plan and apply']],
+  '/docs/daily-use/': [['sessions','Sessions'], ['preview','Web preview'], ['containers','Docker'], ['agents','Agent skill']],
+  '/docs/reference/': [['commands','Commands'], ['configuration','TOML'], ['compact','Compact reports'], ['exit-codes','Exit codes']],
+  '/docs/security/': [['keys','SSH keys'], ['downloads','Downloads'], ['secrets','Secrets']],
+  '/docs/recovery/': [['access','SSH access'], ['interrupted','Retry setup'], ['upgrades','Tool upgrades'], ['backups','Backups']],
+  '/docs/architecture/': [['resources','Resources'], ['lifecycle','Apply lifecycle'], ['code-map','Code map']],
+  '/docs/extend/': [['example','Example app'], ['component','Components'], ['operation','Operations']],
+  '/docs/recipes/': [['build','Build'], ['plan','Recipe IDs'], ['verify','Check Docker'], ['update-dv','Update dv'], ['recovery','Recovery']],
 }
 ---
 <Base title="Documentation · Pipal Root" description="Choose a server, apply a plan, upgrade a tool or build your own Pipal Root command with reusable recipes.">

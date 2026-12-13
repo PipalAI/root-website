@@ -8,10 +8,11 @@ test('the homepage opens the handbook and every guide is listed', async ({ page 
   const chapters = page.locator('main article')
   await expect(chapters).toHaveCount(resources.length)
   for (const { label, href } of resources) {
+    expect(href).toMatch(/^\/docs\/[^/]+\/$/)
     await expect(chapters.getByRole('link', { name: label, exact: true })).toHaveAttribute('href', href)
   }
   await chapters.getByRole('link', { name: 'Retry setup' }).click()
-  await expect(page).toHaveURL('/recovery/#interrupted')
+  await expect(page).toHaveURL('/docs/recovery/#interrupted')
   await expect(page.locator('h2#interrupted')).toBeInViewport()
 })
 
@@ -24,6 +25,13 @@ test('all internal links resolve, headings match the contents and guides fit the
   for (const path of paths) {
     const response = await page.goto(path)
     expect(response?.ok(), path).toBeTruthy()
+    const finalPath = new URL(page.url()).pathname
+    if (path !== '/404.html') {
+      expect(finalPath).toBe(path)
+      const canonical = await page.locator('link[rel="canonical"]').getAttribute('href')
+      expect(new URL(canonical!).pathname).toBe(path)
+      await expect(page.locator('meta[property="og:url"]')).toHaveAttribute('content', canonical!)
+    }
     const data = await page.evaluate(async () => {
       await document.fonts.ready
       const allIds = Array.from(document.querySelectorAll('[id]'), el => el.id)
@@ -41,7 +49,8 @@ test('all internal links resolve, headings match the contents and guides fit the
     expect(data.allIds, path).toEqual([...new Set(data.allIds)])
     expect(data.toc, path).toEqual(data.headings)
     if (path !== '/404.html' && path !== '/docs/' && path !== '/') expect(data.headings.length).toBeGreaterThan(0)
-    ids.set(path, new Set(data.allIds))
+    // Cloudflare redirects /404.html to /404, so fragment links use the final URL.
+    ids.set(finalPath, new Set(data.allIds))
     links.set(path, data.hrefs)
   }
   for (const [from, hrefs] of links) {
@@ -76,11 +85,11 @@ test('keyboard search finds a session command, follows the result and handles no
   await expect(field).toBeFocused()
   await field.fill('hc attach')
   const first = search.getByRole('link').first()
-  await expect(first).toHaveAttribute('href', '/daily-use/#sessions')
+  await expect(first).toHaveAttribute('href', '/docs/daily-use/#sessions')
   await field.press('ArrowDown')
   await expect(first).toBeFocused()
   await page.keyboard.press('Enter')
-  await expect(page).toHaveURL('/daily-use/#sessions')
+  await expect(page).toHaveURL('/docs/daily-use/#sessions')
   await expect(page.getByRole('heading', {name: 'Leave a shell running'})).toBeInViewport()
   await page.getByRole('button', { name: 'Search documentation' }).click()
   await field.fill('nomatches_xyz')
@@ -97,13 +106,14 @@ test('handbook search links a flag to its reference and finds settings on the sa
   const search = page.getByRole('dialog', { name: 'Search documentation' })
   const field = search.getByRole('searchbox')
   await field.fill('--exit-code')
-  await expect(search.getByRole('link').first()).toHaveAttribute('href', '/reference/#options')
+  await expect(search.getByRole('link').first()).toHaveAttribute('href', '/docs/reference/#options')
   await field.press('Enter')
-  await expect(page).toHaveURL('/reference/#options')
+  await expect(page).toHaveURL('/docs/reference/#options')
+  await page.waitForLoadState('load')
   await page.keyboard.press('/')
   await field.fill('machine.create_developer')
   await search.getByRole('link', { name: /CLI and configuration TOML/ }).click()
-  await expect(page).toHaveURL('/reference/#configuration')
+  await expect(page).toHaveURL('/docs/reference/#configuration')
   await expect(search).toBeHidden()
   await expect(page.locator('h2#configuration')).toBeInViewport()
 })
@@ -113,30 +123,30 @@ test('search distinguishes upgrade, operation help, operator instructions and re
   await page.keyboard.press('/')
   const search = page.getByRole('dialog', { name: 'Search documentation' })
   for (const [query, href] of [
-    ['upgrade', '/reference/#upgrade'],
-    ['--compact', '/reference/#options'],
-    ['--latest', '/reference/#options'],
-    ['run --help', '/reference/#run'],
-    ['operator skill', '/daily-use/#agents'],
-    ['rootless-docker/setup', '/recipes/#plan'],
+    ['upgrade', '/docs/reference/#upgrade'],
+    ['--compact', '/docs/reference/#options'],
+    ['--latest', '/docs/reference/#options'],
+    ['run --help', '/docs/reference/#run'],
+    ['operator skill', '/docs/daily-use/#agents'],
+    ['rootless-docker/setup', '/docs/recipes/#plan'],
   ]) {
     await search.getByRole('searchbox').fill(query)
     await expect(search.getByRole('link').first()).toHaveAttribute('href', href)
   }
   await search.getByRole('searchbox').press('Enter')
-  await expect(page).toHaveURL('/recipes/#plan')
+  await expect(page).toHaveURL('/docs/recipes/#plan')
   await expect(page.locator('h2#plan')).toBeInViewport()
 })
 
 test('the homepage links to a separate recipe build with a matching command name', async ({ page }) => {
   await page.goto('/#included')
   await page.getByRole('link', { name: 'Explore the Discourse build' }).click()
-  await expect(page).toHaveURL('/recipes/')
+  await expect(page).toHaveURL('/docs/recipes/')
   const build = page.locator('figure').filter({ hasText: 'go build' })
   await expect(build).toContainText('-o discourse-root')
   await expect(build).toContainText('-X github.com/PipalAI/root/internal/paths.Command=discourse-root')
   await expect(page.locator('[data-guide]')).toContainText('discourse-root run discourse-dev/update-dv')
-  await page.goto('/extend/')
+  await page.goto('/docs/extend/')
   for (const name of ['webapp-root', 'workspace-root']) {
     const example = page.locator('figure').filter({ hasText: `-o ${name}` })
     await expect(example).toContainText(`-X github.com/PipalAI/root/internal/paths.Command=${name}`)
@@ -149,14 +159,14 @@ test('the homepage introduces herdr-core and the guide supplies its reconnect co
   await expect(page.locator('#sessions')).toContainText('herdr-core')
   await expect(page.locator('#sessions')).not.toContainText('hc attach')
   await page.getByRole('link', { name: 'Try a persistent terminal session' }).click()
-  await expect(page).toHaveURL('/daily-use/#sessions')
+  await expect(page).toHaveURL('/docs/daily-use/#sessions')
   await page.getByRole('button', { name: 'Copy commands to resume the session' }).click()
   await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe('hc ls\nhc read work --lines 50\nhc attach work')
 })
 
 test('resource inspection reflects the selected host state without JavaScript', async ({ browser, viewport, baseURL }) => {
   const page = await browser.newPage({ javaScriptEnabled: false, viewport, baseURL })
-  await page.goto('/architecture/#fd-link')
+  await page.goto('/docs/architecture/#fd-link')
   const result = page.locator('fieldset .outcome:visible')
   await expect(result).toHaveCount(1)
   await expect(result).toContainText('pending')
