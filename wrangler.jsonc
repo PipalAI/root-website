@@ -1,0 +1,11 @@
+{
+  "name": "pipal-root-website",
+  "compatibility_date": "2026-12-02",
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "404-page"
+  },
+  "routes": [
+    { "pattern": "root.pipalai.org", "custom_domain": true }
+  ]
+}

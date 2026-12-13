@@ -44,7 +44,21 @@ With the development server running, `node scripts/preview.mjs` writes screensho
 
 ## Publishing
 
-Serve `dist/` at the root of a static host, with `404.html` for missing pages. The default origin for canonical links and social metadata is `https://root.pipalai.org`. To change it, build with `SITE_URL=https://example.org pnpm build`. Building does not publish the site.
+Pushes to `main` on [PipalAI/root-website](https://github.com/PipalAI/root-website) trigger [Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/) for [root.pipalai.org](https://root.pipalai.org/). Keep [wrangler.jsonc](wrangler.jsonc) in the repository root so Wrangler serves Astro’s `dist/` directory as static assets and skips automatic Astro adapter setup.
+
+To check the configuration locally without uploading files, run `pnpm build` followed by `npx wrangler deploy --dry-run`. To review the production settings, open **Workers & Pages → pipal-root-website → Settings → Builds** in Cloudflare.
+
+| Setting | Value |
+| --- | --- |
+| Git repository | `PipalAI/root-website` |
+| Production branch | `main` |
+| Root directory | Repository root (default) |
+| Build command | `pnpm build` |
+| Deploy command | `npx wrangler deploy` |
+
+After deployment, check that [the handbook](https://root.pipalai.org/docs/) loads and a missing path returns the site’s `404.html` with HTTP 404.
+
+Astro defaults to `https://root.pipalai.org` for canonical links and social metadata. To build for another origin, use `SITE_URL=https://example.org pnpm build`. Changing `SITE_URL` leaves the Wrangler domain unchanged.
 
 ## Keeping the site in sync
 
