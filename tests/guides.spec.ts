@@ -108,6 +108,41 @@ test('handbook search links a flag to its reference and finds settings on the sa
   await expect(page.locator('h2#configuration')).toBeInViewport()
 })
 
+test('search distinguishes upgrade, operation help, operator instructions and recipe IDs', async ({ page }) => {
+  await page.goto('/docs/')
+  await page.keyboard.press('/')
+  const search = page.getByRole('dialog', { name: 'Search documentation' })
+  for (const [query, href] of [
+    ['upgrade', '/reference/#upgrade'],
+    ['--compact', '/reference/#options'],
+    ['--latest', '/reference/#options'],
+    ['run --help', '/reference/#run'],
+    ['operator skill', '/daily-use/#agents'],
+    ['rootless-docker/setup', '/recipes/#plan'],
+  ]) {
+    await search.getByRole('searchbox').fill(query)
+    await expect(search.getByRole('link').first()).toHaveAttribute('href', href)
+  }
+  await search.getByRole('searchbox').press('Enter')
+  await expect(page).toHaveURL('/recipes/#plan')
+  await expect(page.locator('h2#plan')).toBeInViewport()
+})
+
+test('the homepage links to a separate recipe build with a matching command name', async ({ page }) => {
+  await page.goto('/#included')
+  await page.getByRole('link', { name: 'Explore the Discourse build' }).click()
+  await expect(page).toHaveURL('/recipes/')
+  const build = page.locator('figure').filter({ hasText: 'go build' })
+  await expect(build).toContainText('-o discourse-root')
+  await expect(build).toContainText('-X github.com/PipalAI/root/internal/paths.Command=discourse-root')
+  await expect(page.locator('[data-guide]')).toContainText('discourse-root run discourse-dev/update-dv')
+  await page.goto('/extend/')
+  for (const name of ['webapp-root', 'workspace-root']) {
+    const example = page.locator('figure').filter({ hasText: `-o ${name}` })
+    await expect(example).toContainText(`-X github.com/PipalAI/root/internal/paths.Command=${name}`)
+  }
+})
+
 test('the homepage introduces herdr-core and the guide supplies its reconnect commands', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write'])
   await page.goto('/#sessions')

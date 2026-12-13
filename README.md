@@ -1,6 +1,6 @@
 # Pipal Root website
 
-A static Astro site for [Pipal Root](https://github.com/PipalAI/pipal-root). The homepage shows an SSH session across a disconnect, walks through recorded CLI output and builds a downloadable TOML file. It also covers hardware choices, access and recovery.
+A static Astro site for [Pipal Root](https://github.com/PipalAI/root). The homepage shows an SSH session across a disconnect, walks through setup and a Workbench upgrade preview, and builds a downloadable TOML file. It introduces the five built-in components and optional recipes for custom builds.
 
 The opening illustration shows a peepal tree growing from one server. Its leaves sway and its roots spread using CSS. It works without JavaScript and stays still when reduced motion is enabled.
 
@@ -8,12 +8,13 @@ The TOML builder supports Starter, Terminal only and Keep host settings. These p
 
 ## Handbook
 
-The [guide index](src/pages/docs.astro) groups eight guides by task.
+The [guide index](src/pages/docs.astro) groups nine guides by task.
 
 - [Choose a server](src/pages/platform.astro) and [Get started](src/pages/get-started.astro) cover pre-release installation on Ubuntu Server 26.04 LTS.
-- [Daily development](src/pages/daily-use.astro) and [CLI and configuration](src/pages/reference.astro) cover sessions, private previews, rootless Docker and command usage.
-- [Security and trust](src/pages/security.astro) and [Operations and recovery](src/pages/recovery.astro) cover permissions, failures, backup planning and restarts.
+- [Daily development](src/pages/daily-use.astro) and [CLI and configuration](src/pages/reference.astro) cover sessions, private previews, rootless Docker, the operator skill, compact reports and named operations.
+- [Security and trust](src/pages/security.astro) and [Operations and recovery](src/pages/recovery.astro) cover permissions, tool upgrades, failures, backup planning and restarts.
 - [Inside the engine](src/pages/architecture.astro) and [Build on Root](src/pages/extend.astro) trace a resource and build a custom Go component.
+- [Recipes for Discourse](src/pages/recipes.astro) combines the systemd user manager, rootless Docker and dv recipes in a separate Go build.
 
 Use the magnifying glass or press `/` to search. The first query loads the guide HTML from the same site. [Search.astro](src/components/Search.astro) builds an index in memory and keeps search terms in the browser. Each section begins with an `h2` whose ID matches the guide contents. Keep the index links and [guide list](src/data/site.ts) current when adding sections.
 
@@ -37,7 +38,7 @@ pnpm exec playwright install chromium
 pnpm test
 ```
 
-The browser tests use Python 3 to serve the built `dist/` directory on loopback port 4359. They cover desktop and phone layouts, every internal link and guide heading, search and keyboard navigation, the installation guide, command examples, session copying, theme preference, inspection without JavaScript, component details and TOML export.
+The browser tests use Python 3 to serve the built `dist/` directory on loopback port 4359. They cover desktop and phone layouts, every internal link and guide heading, search and keyboard navigation, the installation guide, command examples, custom build names, recipe discovery, session copying, theme preference, inspection without JavaScript, component details and TOML export.
 
 With the development server running, `node scripts/preview.mjs` writes screenshots to `test-results/previews/`. Add `--reference` to capture the [main Pipal site](https://www.pipalai.org/).
 
@@ -47,10 +48,12 @@ Serve `dist/` at the root of a static host, with `404.html` for missing pages. T
 
 ## Keeping the site in sync
 
-The site builds independently of the Go repository. The source used for the initial site is [PipalAI/pipal-root at a187107](https://github.com/PipalAI/pipal-root/tree/a187107f0cfc02a8b6396d50c3c7e1ddeef231b9).
+The site builds independently of the Go repository. The current handbook follows [PipalAI/root at 3f5ce36](https://github.com/PipalAI/root/tree/3f5ce361e43ba1bb7c3c8910061d3e41df83df0d). The command and local checkout directory are still named `pipal-root`.
 
 - Update `src/data/site.ts` and `src/data/guide.ts` with the release version and the setup steps in the project README.
 - Compare `src/data/config.ts` with `examples/minimal.toml` and `docs/cli.md`. All configuration updates, validation and downloads run in the browser.
-- The text files in `src/data/cli/` come from `internal/cli/testdata/`. The walkthrough shows selected lines from these examples and illustrates the confirmation prompt. The clean plan represents stock status after setup. No command runs on a visitor’s machine.
-- The marks, app icon, favicon and social card in `public/` come from the [Root identity kit](https://github.com/PipalAI/pipal-root/tree/main/branding). The leaf paths, veins, soil texture and seeded root generator follow [PipalAI/website](https://github.com/PipalAI/website/tree/2b2b5ac66376a11709add5736876267d50209cf2). The single server in `Server.astro` appears in both the hero and the session illustration. `MachineTree.astro` and `Handbook.astro` share the Pipal leaf paths.
+- Copy the five `fresh-cloud-*.txt` files from `internal/cli/testdata/` to `src/data/cli/`. As in [the transcript test](https://github.com/PipalAI/root/blob/main/internal/cli/transcript_test.go), the apply output follows the full plan. The site adds an illustrative confirmation prompt between them. The clean plan represents stock status after setup.
+- `src/data/cli/upgrade-codex.txt` is a separate preview captured with `testsupport.Run` on a fake amd64 Workbench host with Codex enabled and the older launcher from [the upgrade test](https://github.com/PipalAI/root/blob/main/internal/cli/upgrade_test.go). It targets the compiled pin. No command runs on a visitor’s machine.
+- Check custom build commands against `examples/webapp` and `examples/discourse`. The filename and the command embedded with `-ldflags` must agree. Review the [recipe contract](https://github.com/PipalAI/root/blob/main/docs/recipes.md) and guest results before changing setup or recovery claims.
+- The marks, app icon, favicon and social card in `public/` come from the [Root identity kit](https://github.com/PipalAI/root/tree/main/branding). The leaf paths, veins, soil texture and seeded root generator follow [PipalAI/website](https://github.com/PipalAI/website/tree/2b2b5ac66376a11709add5736876267d50209cf2). The single server in `Server.astro` appears in both the hero and the session illustration. `MachineTree.astro` and `Handbook.astro` share the Pipal leaf paths.
 - Fraunces, Literata, Inter and JetBrains Mono are served locally through Fontsource. Their packages include the SIL Open Font License.

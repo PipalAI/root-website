@@ -63,6 +63,7 @@ const sections = [
       workload before committing to a machine size. Include build caches, container
       images, databases and space for future checkouts in your disk budget.
     </p>
+    <p>For example, the <a href={docs('results/2026-12-13-discourse.md#discourse-preview-over-ssh')}>Discourse trial</a> pulled a roughly 16 GB image. On a two-CPU guest with 3,910 MiB of RAM and no swap, the kernel killed a Node process during startup. The preview responded over SSH after the operator added 4 GiB of temporary swap. Start with more memory for this workload.</p>
     <h3>Leave space for setup</h3>
     <p>
       In one <a href={docs('results/integration.md#provider-server-real-amd64')}>provider run</a>,
@@ -194,6 +195,8 @@ free -h`}
       and <a href={docs('results/integration.md#provider-server-ssh-firewall-and-tuning')}>SSH, firewall and tuning through a reboot</a>.
       The developer’s Docker service started before login. Tailscale stayed logged out.
     </p>
+    <h3>Discourse on an amd64 guest</h3>
+    <p>On 13 December 2026, the <a href="/recipes/">custom Discourse build</a> started rootless Docker before developer login after a reboot. The <a href={docs('results/2026-12-13-discourse.md#installed-dv-probe')}>dv probe</a> detected a modified executable. In <a href={docs('results/2026-12-13-manager-recovery.md')}>two follow-up tests</a>, one apply restored a stopped user manager and Docker each time. These results cover the optional recipes.</p>
     <h3>Where coverage ends</h3>
     <p>
       The <a href={docs('results/README.md#not-proven-yet')}>open test list</a>

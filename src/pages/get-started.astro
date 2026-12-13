@@ -35,6 +35,7 @@ const guide = steps.map((step, index) => ({
       ))}
       {step.id === 'plan-and-apply' && <p>Unsure about a change? Check the <a href="/reference/#plan">plan format</a> or review <a href="/security/">how Root handles keys and permissions</a> before confirming.</p>}
       {step.id === 'test-both-logins' && <p>If you can’t sign in, follow the <a href="/recovery/#access">SSH recovery steps</a> from the session you kept open.</p>}
+      {step.id === 'start-working-as-dev' && <p>Follow the <a href="/daily-use/#containers">rootless Docker checks</a> in your developer session. The stock build prepares the host and leaves the user service to you.</p>}
     </section>
   ))}
   <p>Use <a href="/daily-use/#sessions">a named terminal session</a> for jobs you want to leave running. Run <a href="/reference/#status"><code>pipal-root status</code></a> to compare the server with your configuration and <a href="/reference/#doctor"><code>pipal-root doctor</code></a> for a health check.</p>

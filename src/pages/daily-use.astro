@@ -1,12 +1,13 @@
 ---
 import Guide from '../layouts/Guide.astro'
 import Snippet from '../components/Snippet.astro'
-import { docs } from '../data/site'
+import { clone, docs, repo } from '../data/site'
 
 const sections = [
   { id: 'login', title: 'Your first login' },
   { id: 'tools', title: 'Set up your tools' },
   { id: 'project', title: 'Open a project' },
+  { id: 'agents', title: 'Ask an agent' },
   { id: 'sessions', title: 'Leave a shell running' },
   { id: 'preview', title: 'Preview a web app' },
   { id: 'containers', title: 'Use rootless Docker' },
@@ -82,7 +83,8 @@ node --version`} />
       If you selected <code>agents.codex = true</code>, run <code>codex login</code>
       as the developer when you’re ready to use it. Keep account credentials out of
       the machine configuration. Review <a href="/security/">security and trust</a>
-      before giving a tool access to private projects.
+      before giving a tool access to private projects. To check for a newer release,
+      <a href="/reference/#upgrade">preview a Workbench upgrade</a> as the developer.
     </p>
   </section>
 
@@ -93,7 +95,7 @@ node --version`} />
       check your branch and find the section that describes the status command.
     </p>
     <Snippet copyLabel="Copy project checkout and editor commands" label="Server · developer" code={`cd ~/projects
-git clone https://github.com/PipalAI/pipal-root.git
+${clone}
 cd pipal-root
 git status --short --branch
 rg -n 'status' docs/cli.md
@@ -104,6 +106,19 @@ nvim docs/cli.md`} />
       Quit the editor when you’re done. The next time you log in, you can go
       straight to <code>cd ~/projects/pipal-root</code>.
     </p>
+  </section>
+
+  <section>
+    <h2 id="agents">Ask an agent</h2>
+    <p>Inside the checkout, use <code>$pipal-root</code> in Codex or <code>/pipal-root</code> in Claude Code. The <a href={repo + '/blob/main/.agents/skills/pipal-root/SKILL.md'}>operator skill</a> guides the agent through the installed CLI on the server. The starter can install Codex. You install Claude Code separately.</p>
+    <p>Try asking “What would change if I applied this configuration?” or “Check for a Codex update without installing it.” For the second request, expect a preview with <code>pipal-root upgrade codex --latest</code>. The developer can inspect and preview. Changes and named operations need an explicit request and an authorized root session.</p>
+    <h3>Use the skill in other projects</h3>
+    <p>From the root of the trusted checkout on Ubuntu, link the skill for the agent you use. The links follow edits and branch changes. If a destination exists, inspect it before proceeding.</p>
+    <Snippet label="Server · developer · Codex" copyLabel="Copy Codex skill setup" code={`mkdir -p ~/.agents/skills &&
+ln -sT "$PWD/.agents/skills/pipal-root" ~/.agents/skills/pipal-root`} />
+    <Snippet label="Server · developer · Claude Code" copyLabel="Copy Claude Code skill setup" code={`mkdir -p ~/.claude/skills &&
+ln -sT "$PWD/.agents/skills/pipal-root" ~/.claude/skills/pipal-root`} />
+    <p>Open a fresh session in the other project. For a custom build, follow its operator instructions and use its installed command to <a href="/reference/#run">discover operations</a>.</p>
   </section>
 
   <section>
@@ -175,13 +190,15 @@ hc attach work`} />
   <section>
     <h2 id="containers">Use rootless Docker</h2>
     <p>
-      If <code>docker.rootless = true</code> and the plan prepared a fresh Docker
-      installation, finish setup in a real developer SSH login. Check prerequisites first.
+      With <code>docker.rootless = true</code>, the stock build prepares Docker packages and linger.
+      It leaves the developer’s user service unchecked. If a <a href="/recipes/#verify">custom recipe</a>
+      has already configured it, verify the service and skip the installer.
+      For a fresh installation, check prerequisites in a real developer SSH login.
     </p>
     <Snippet copyLabel="Copy Docker prerequisites check" label="Server · developer" code="dockerd-rootless-setuptool.sh check" />
     <p>
       If the check fails, review the <a href={docs('baseline.md#docker')}>Docker prerequisites</a>.
-      An existing account may lack subordinate user or group IDs. Once the check succeeds,
+      An existing account may lack subordinate user or group IDs. Once the check succeeds and setup is still needed,
       install the user service and verify the selected context.
     </p>
     <Snippet copyLabel="Copy rootless Docker setup commands" label="Server · developer" code={`dockerd-rootless-setuptool.sh install

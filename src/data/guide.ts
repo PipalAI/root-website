@@ -1,4 +1,4 @@
-import { version } from './site'
+import { clone, version } from './site'
 
 export type Step = {
   title: string
@@ -19,7 +19,7 @@ export const steps: Step[] = [
     blocks: [
       {
         context: 'Local',
-        code: 'git clone https://github.com/PipalAI/pipal-root.git && cd pipal-root',
+        code: `${clone} && cd pipal-root`,
       },
       {
         context: 'Local',
@@ -124,7 +124,7 @@ ssh root@203.0.113.10 id -un`,
       {
         context: 'Server · dev',
         code: 'mise install && nvim && git config --global --edit',
-        note: 'If enabled, finish Codex with codex login and rootless Docker with dockerd-rootless-setuptool.sh install.',
+        note: 'If you enabled Codex, run codex login. If you enabled rootless Docker and it still needs setup, check the prerequisites before running dockerd-rootless-setuptool.sh install.',
       },
     ],
   },

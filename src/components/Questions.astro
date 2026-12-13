@@ -22,7 +22,7 @@ import Handbook from './Handbook.astro'
       <div>
         <h3>Do I need an AI subscription?</h3>
         <p>No. You can use Git, Neovim and a persistent terminal with just your server and SSH. Root works independently of Pipal and sends no telemetry.</p>
-        <p>The starter configuration includes Codex CLI. Switch it off to skip installation, or sign in separately as the developer. Any agent you run can access that account’s projects and credentials.</p>
+        <p>The starter includes Codex CLI. Switch it off to skip installation, or sign in as the developer. You can <a href="/daily-use/#agents">ask an agent to check the host</a>. It can access that account’s projects and credentials.</p>
         <a class="text-link" href="/security/#accounts">Understand the two accounts <Icon name="arrow" size={16} /></a>
       </div>
       <div>
@@ -39,12 +39,14 @@ import Handbook from './Handbook.astro'
   <div>
     <p class="eyebrow">Documentation</p>
     <h2 id="handbook-title">The Root <em>handbook.</em></h2>
-    <p class="intro">Eight guides for installing, using and extending your machine. Start with the task in front of you.</p>
+    <p class="intro">From your first SSH login to a custom build, find the commands for the job at hand.</p>
     <div class="links">
       <a href="/reference/#doctor">Read a health report <Icon name="arrow" size={16} /></a>
       <a href="/daily-use/#containers">Set up rootless Docker <Icon name="arrow" size={16} /></a>
+      <a href="/reference/#upgrade">Upgrade a Workbench tool <Icon name="arrow" size={16} /></a>
       <a href="/architecture/#fd-link">Follow a change in Go <Icon name="arrow" size={16} /></a>
       <a href="/extend/#example">Add PostgreSQL and Redis <Icon name="arrow" size={16} /></a>
+      <a href="/recipes/">Build for Discourse <Icon name="arrow" size={16} /></a>
     </div>
     <a class="text-link" href="/docs/">Browse all guides <Icon name="arrow" size={16} /></a>
   </div>
@@ -54,6 +56,7 @@ import Handbook from './Handbook.astro'
   .answers > div { border-top: 1px solid var(--edge); padding-top: 1.8rem; display: flex; flex-direction: column; align-items: start; }
   h3 { line-height: 1.25; font-size: clamp(1.5rem,2.3vw,1.9rem); margin-bottom: 1rem; }
   .answers p { margin-bottom: .9rem; }
+  .answers p a { color: var(--green); text-decoration: underline; text-underline-offset: .2em; }
   .text-link { margin-top: auto; font-size: .945rem; padding-top: .4rem; }
   .handbook { border-bottom: 1px solid var(--edge); display: grid; grid-template-columns: .72fr 1.28fr; gap: 9%; align-items: center; }
   .art { width: 100%; max-width: 23rem; justify-self: center; }

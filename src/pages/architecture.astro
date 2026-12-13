@@ -56,10 +56,13 @@ const codeMap = [
   ['Change a setting', 'internal/config/schema.go', 'Find the accepted keys and validation rules. The starter lives in config.go.'],
   ['Add a package', 'internal/components/core.go', 'Check where the package belongs relative to other resources.'],
   ['Check a download', 'internal/components/pins.go', 'Compare the URL, architecture, digest and files to install.'],
+  ['Review a stable release', 'internal/system/release.go', 'Follow --latest from publisher metadata to the expected archive and SHA-256.'],
+  ['Trace a tool upgrade', 'internal/system/upgrade.go', 'Check how Root recognizes a managed launcher and refuses a downgrade.'],
   ['Understand a home edit', 'internal/components/bashrc.go', 'Follow the PATH block from inspection to the staged update.'],
   ['Review a health check', 'internal/doctor/doctor.go', 'Find the list of findings and how the command counts them.'],
   ['Trace a named operation', 'internal/engine/run.go', 'See the shared lock, launch checks and record of the last attempt.'],
   ['Build an extension', 'root.go', 'Look up the public constructors and the types available to a separate Go module.'],
+  ['Combine recipes', 'examples/discourse/main.go', 'See how three reusable factories are passed to root.Main in order.'],
 ]
 ---
 <Guide
@@ -110,9 +113,11 @@ const codeMap = [
       <li><code>docker</code> prepares the machine for rootless Docker when enabled.</li>
     </ol>
     <p>
-      A custom build appends its own components in the order passed to <code>root.Main</code>.
-      The engine receives the resulting list. It can inspect every item without knowing
-      how to parse TOML or which packages a component needs.
+      A custom build appends components in the order passed to <code>root.Main</code>.
+      Root checks <code>Requires</code> against the names already listed. Missing or
+      late dependencies fail with exit 2, even for <code>version</code>. A built-in
+      counts when its switches are off, so a <a href="/recipes/#plan">Docker recipe</a>
+      also checks the switch and the machine’s actual state.
     </p>
   </section>
 
@@ -193,12 +198,12 @@ const codeMap = [
       <a href={source('internal/engine/apply.go')}><code>engine.Apply</code></a>.
     </p>
     <ol>
-      <li><strong>Take the lock.</strong> Root checks the log path and prepares the state directory. An active <code>apply</code> or <code>run</code> holds the same lock. A second attempt exits immediately with code 4.</li>
+      <li><strong>Take the lock.</strong> Root checks the log path and prepares the state directory. Apply, confirmed upgrades and named operations share this lock. A second attempt exits immediately with code 4.</li>
       <li><strong>Inspect in order.</strong> The engine prints the plan and keeps each pending resource in memory. For owned files it remembers whether the plan allowed a replacement.</li>
       <li><strong>Confirm pending work.</strong> Declining stops the command before it opens a log. The state directory and lock file can remain on disk.</li>
       <li><strong>Open a command log.</strong> Root prints the path. Even an apply with no pending work opens a fresh log.</li>
       <li><strong>Recheck each item.</strong> Skip anything that’s already present. Apply each remaining change in order and stop on the first error.</li>
-      <li><strong>Close the log and release the lock.</strong> On success the CLI prints the next steps for the developer and administrator.</li>
+      <li><strong>Close the log and release the lock.</strong> On success the full report prints next steps for the developer and administrator. <a href="/reference/#compact">Compact output</a> keeps only the SSH login reminder when enabled.</li>
     </ol>
     <aside>
       <strong>Approval has a limit.</strong> Suppose an extension plans to create
@@ -213,6 +218,8 @@ const codeMap = [
       package install, follow the <a href="/recovery/#interrupted">recovery steps</a>
       before retrying.
     </p>
+    <h3>How a tool upgrade reuses apply</h3>
+    <p>The <a href={source('internal/cli/configured.go')}>CLI</a> selects one enabled Workbench tool and looks up the current release if you pass <code>--latest</code>. A preview calls <code>engine.Inspect</code> on that single resource. With <code>--yes</code>, it calls <code>engine.Apply</code> and revalidates the executable and configuration under the lock. The <a href={source('internal/components/pinned_tool.go')}>upgrade resource</a> rechecks the launcher before switching it. Other components and their probes stay out of the plan.</p>
   </section>
 
   <section>
@@ -250,6 +257,7 @@ const codeMap = [
       That gives tests a way to catch a plan that prints the right answer but
       accidentally changes the host.
     </p>
+    <p>In a separate module, start with <a href={source('testsupport/fake.go')}><code>testsupport.Workbench()</code></a> to focus on your own changes. It provides a host where the built-ins already satisfy the minimal configuration. A fake records calls into Root. For scripts, also check the effects of subprocesses on a disposable guest.</p>
   </section>
 
   <section>

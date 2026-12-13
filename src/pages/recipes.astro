@@ -1,0 +1,142 @@
+---
+import Guide from '../layouts/Guide.astro'
+import Snippet from '../components/Snippet.astro'
+import { buildCustom, docs, modulePath, repo } from '../data/site'
+
+const sections = [
+  { id: 'discourse', title: 'The Discourse build' },
+  { id: 'build', title: 'Test and build' },
+  { id: 'guest', title: 'Prepare a guest' },
+  { id: 'plan', title: 'Review the six rows' },
+  { id: 'verify', title: 'Check Docker and dv' },
+  { id: 'update-dv', title: 'Update dv' },
+  { id: 'recovery', title: 'Recover after a stop' },
+]
+const example = repo + '/blob/main/examples/discourse/'
+const recipes = repo + '/tree/main/recipes/'
+const configuration = `schema_version = 1
+
+[machine]
+developer = "dev"
+
+[docker]
+rootless = true`
+---
+<Guide
+  title="Recipes for Discourse"
+  category="Custom builds"
+  description="Build a development server that starts Docker under your account and installs the Discourse dv CLI. Check what survives a reboot and how to recover when a service stops."
+  sections={sections}
+>
+  <h2 id="discourse">The Discourse build</h2>
+  <p>A recipe is a reusable Go component. The <a href={example + 'main.go'}>Discourse example</a> combines three recipes. You’ll compile them into a custom command named <code>discourse-root</code>. The standard <code>pipal-root</code> binary includes none of them. Recipes add no TOML keys or runtime plugins.</p>
+  <ol>
+    <li><a href={recipes + 'usermanager'}><code>user-manager</code></a> keeps the developer’s systemd user services running across logouts.</li>
+    <li><a href={recipes + 'rootlessdocker'}><code>rootless-docker</code></a> finishes the setup that <a href="/daily-use/#containers">stock Docker preparation</a> leaves to the developer. It needs the user manager first.</li>
+    <li><a href={recipes + 'discoursedev'}><code>discourse-dev</code></a> installs dv through mise and supplies a separate update operation.</li>
+  </ol>
+  <p>All five built-ins come first. The example passes these factories to <code>root.Main</code> in order. To include just dv alongside the built-ins in your own module, call <code>root.Main(discoursedev.Component)</code> and arrange Docker separately for container work.</p>
+  <Snippet label="examples/discourse/main.go" code={`package main
+
+import (
+    "${modulePath}"
+    "${modulePath}/recipes/discoursedev"
+    "${modulePath}/recipes/rootlessdocker"
+    "${modulePath}/recipes/usermanager"
+)
+
+var recipes = []func(root.Config) root.Component{
+    usermanager.Component,
+    rootlessdocker.Component,
+    discoursedev.Component,
+}
+
+func main() {
+    root.Main(recipes...)
+}`} />
+
+  <h2 id="build">Test and build</h2>
+  <p>Start in a <a href="/get-started/#build-from-source">reviewed checkout</a> with Go 1.27 or newer. Read the recipes and their embedded scripts before running the example. Compiled code has the privileges of its process. Setup and operation streams pass through unfiltered.</p>
+  <Snippet label="Local · Pipal Root checkout" copyLabel="Copy Discourse tests and build" code={`cd examples/discourse &&
+export GOWORK=off &&
+go vet -mod=readonly ./... &&
+go test -mod=readonly -count=1 ./... &&
+${buildCustom('discourse-root')}`} />
+  <p>The <a href={example + 'go.mod'}>example module</a> uses a local replacement for <code>{modulePath}</code>. It takes Root and all recipes from the same checkout. Before distributing a build, remove the replacement, pin a reviewed public revision and repeat the <a href={example + 'README.md#review-before-building'}>standalone build checks</a>.</p>
+
+  <h2 id="guest">Prepare a guest</h2>
+  <p>Use a disposable Ubuntu Server 26.04 amd64 guest with systemd, root SSH and console access. Allow room for <a href="/platform/#sizing">container workloads</a>. Review the example’s <a href={example + 'config.toml'}>config.toml</a> before transferring it.</p>
+  <Snippet label="examples/discourse/config.toml" code={configuration} />
+  <ul>
+    <li>The sample expects an existing local <code>dev</code> account with UID 1000 or higher, a login shell and a home it owns. For a missing account, review <a href="/security/#keys">initial SSH access</a> and explicitly add <code>create_developer = true</code> under <code>[machine]</code> if you want Root to create it.</li>
+    <li>Keep <code>docker.rootless = true</code>. The built-ins install the mapping helpers. The developer needs a writable runtime directory, a working user bus and at least 65,536 subordinate UIDs and GIDs each. Resolve shortages in <code>/etc/subuid</code> and <code>/etc/subgid</code> manually.</li>
+    <li>dv needs Python 3.11 or later at <code>/usr/bin/python3</code> and Linux exclusive rename support. Setup and updates require the verified Workbench mise 2026.12.6 launcher. Check this before upgrading mise. Keep the Node seed and review <a href={docs('recipes.md#dv-and-mise')}>allowed mise configuration</a> if you have other tools.</li>
+  </ul>
+  <p>Record the built binary’s SHA-256 locally. Use <code>shasum -a 256 discourse-root</code> on macOS or <code>sha256sum discourse-root</code> on Linux. Transfer the binary and reviewed configuration to a private staging directory on the guest. Replace the example address first.</p>
+  <Snippet label="Local · examples/discourse" copyLabel="Copy Discourse transfer commands" code={`ssh root@203.0.113.10 'mkdir -m 0700 /root/discourse-build' &&
+scp discourse-root config.toml root@203.0.113.10:/root/discourse-build/`} />
+  <p>As root, run <code>sha256sum /root/discourse-build/discourse-root</code> and compare the full result with your local digest. Stop on any difference. Review the staged TOML again.</p>
+  <aside><strong>Check both destinations first.</strong> All builds share <code>/etc/pipal-root</code> and <code>/var/lib/pipal-root</code>. Stop if either destination file already exists, even as a dangling link. Use an existing configuration only after deliberately reviewing and selecting it. Keep the files and parent directories root-owned and free of group and world write permissions.</aside>
+  <p>On a fresh guest with both paths free, install the verified binary and configuration. These steps leave the stock launcher alone.</p>
+  <Snippet label="Guest · root · fresh install" copyLabel="Copy first Discourse installation commands" code={`cd /root/discourse-build &&
+test ! -e /usr/local/bin/discourse-root && test ! -L /usr/local/bin/discourse-root &&
+test ! -e /etc/pipal-root/config.toml && test ! -L /etc/pipal-root/config.toml &&
+install -o root -g root -m 0755 discourse-root /usr/local/bin/discourse-root &&
+install -D -o root -g root -m 0644 config.toml /etc/pipal-root/config.toml`} />
+
+  <h2 id="plan">Review the six rows</h2>
+  <Snippet label="Guest · root" copyLabel="Copy Discourse inspection commands" code={`discourse-root version
+discourse-root plan --exit-code`} />
+  <p>Expect three extra components and exit 10 for pending work. Review account access, Core and Workbench first. Stock Docker preparation masks system units, adds the vendor apt source, installs packages and enables linger. A disabled Docker switch or a conflicting installation stops recipe inspection.</p>
+  <dl class="scripts">
+    <dt><code>user-manager/enable</code></dt>
+    <dd>As root, enable linger if needed and start <code>user@UID.service</code>.</dd>
+    <dt><code>rootless-docker/setup</code></dt>
+    <dd>As the developer, install or repair the user service, enable it, start it and select the rootless context.</dd>
+    <dt><code>rootless-docker/cgroup-driver</code></dt>
+    <dd>Check for the systemd cgroup driver as the developer.</dd>
+    <dt><code>rootless-docker/cgroup-v2</code></dt>
+    <dd>Check for cgroup v2 as the developer. Investigate either cgroup warning before relying on container limits.</dd>
+    <dt><code>discourse-dev/dv</code></dt>
+    <dd>Install dv as the developer, starting at 1.0.116. Keep the managed pin in <code>~/.config/mise/conf.d/dv.toml</code>.</dd>
+    <dt><code>discourse-dev/update-dv</code></dt>
+    <dd>Install the operation for later use. Only an explicit run starts the updater.</dd>
+  </dl>
+  <p>Some checks are unavailable until the files and account exist. After reviewing the plan, run <code>discourse-root apply</code> as root. Confirm the changes, then repeat the checks below, including after a reboot.</p>
+
+  <h2 id="verify">Check Docker and dv</h2>
+  <Snippet label="Guest · root" copyLabel="Copy Discourse verification commands" code={`discourse-root plan --exit-code
+discourse-root status --exit-code`} />
+  <p>Expect both to return 0 once setup and checks pass. Status as the developer can return 10 on a healthy machine because only root can run the user manager probe. Read the affected row before retrying.</p>
+  <p>Open a fresh developer login. The sample leaves shell startup alone. Include <code>$HOME/.local/bin</code> and <code>$HOME/.local/share/mise/shims</code> in your PATH. Check for Docker environment overrides before contacting the engine.</p>
+  <Snippet label="Guest · developer" copyLabel="Copy Docker context and dv path checks" code={`command -v docker
+command -v dv
+docker context inspect --format '{{.Name}}|{{.Endpoints.docker.Host}}'`} />
+  <p>Look for <code>/usr/bin/docker</code>, the mise shim for dv and the <code>rootless</code> context at <code>unix://$XDG_RUNTIME_DIR/docker.sock</code>. Once they match, check rootless mode and compare the dv path and version with the managed pin.</p>
+  <Snippet label="Guest · developer" copyLabel="Copy Docker and dv checks" code={`docker info
+mise which dv
+DV_SKIP_UPDATE_CHECK=1 dv version`} />
+  <p>Skip the Docker installer when setup has succeeded. You choose which images to pull and which services to <a href="/daily-use/#preview">forward over SSH</a>. Review <a href={docs('recipes.md#developer-choices')}>credential forwarding and copy rules</a> before running an agent in a container. Use a disposable clone for <code>dv extract</code>. It can reset branches and discard local edits.</p>
+
+  <h2 id="update-dv">Update dv</h2>
+  <p>Use <code>discourse-root run --help</code> to inspect the operation. Run it only after setup, with other writers stopped. Start it from a root session. It runs immediately as the developer without asking for confirmation.</p>
+  <Snippet label="Guest · root · run update" copyLabel="Copy dv update operation" code="discourse-root run discourse-dev/update-dv" />
+  <p>The updater trusts GitHub’s stable release metadata, checks the archive digest through the reviewed mise and verifies the executable and PATH before switching the pin. It rejects downgrades and changed digests for the same version. Avoid dv’s in-place updater. Ordinary apply keeps a managed pin.</p>
+  <p>After an interruption, check <code>discourse-root status</code> and the active pin. Resolve conflicts and finish pending setup with apply before retrying the operation. The previous version directory remains available. A successful run clears a failed attempt.</p>
+
+  <h2 id="recovery">Recover after a stop</h2>
+  <p>If Docker stops, inspect the full plan as root. An inactive user manager can leave sockets behind. Inspection keeps it stopped and marks setup pending. After review, apply starts the manager first and checks Docker again. It can restart a recognized user unit and finish selecting its context.</p>
+  <p>Resolve unfamiliar units, conflicting contexts or endpoints and failed bus queries manually. Avoid forcing installation. A cgroup finding alone schedules no repair. See the <a href={docs('recipes.md#rootless-docker')}>Docker recovery rules</a>.</p>
+  <p>The <a href={docs('results/2026-12-13-discourse.md')}>amd64 guest trial</a> verified startup before developer login after reboot and repair of a stopped Docker service. A stopped user manager initially required manual intervention. In <a href={docs('results/2026-12-13-manager-recovery.md')}>two follow-up trials with the fix</a>, one apply restored both services each time.</p>
+  <p>Live dv updates, interrupted updates, archive checksum rejection and tool resolution in a fresh login still need guest testing.</p>
+</Guide>
+<style>
+  .scripts { border-bottom: 1px solid var(--rule); }
+  .scripts dt { margin: 0; border-top: 1px solid var(--rule); padding-block: .85rem .25rem; }
+  .scripts dd { font: 430 .95rem/1.55 var(--sans); padding-bottom: .85rem; }
+  @media (min-width: 43rem) {
+    .scripts { display: grid; grid-template-columns: max-content 1fr; }
+    .scripts dt { padding-right: 1.35rem; font-size: .95rem; }
+    .scripts dd { padding-top: .85rem; border-top: 1px solid var(--rule); }
+  }
+</style>

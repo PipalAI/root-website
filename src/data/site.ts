@@ -1,14 +1,22 @@
 export const version = '0.1.0-dev'
-export const repo = 'https://github.com/PipalAI/pipal-root'
+export const modulePath = 'github.com/PipalAI/root'
+export const repo = `https://${modulePath}`
+export const clone = `git clone ${repo}.git pipal-root`
 export const docs = (page: string) => `${repo}/blob/main/docs/${page}`
+
+// The filename and the command embedded in help and service units must agree.
+export const buildCustom = (name: string) =>
+  `CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -o ${name} \\
+  -ldflags '-X ${modulePath}/internal/paths.Command=${name}' .`
 
 export const resources = [
   { label: 'Get started', href: '/get-started/', description: 'Build the archive, check its digest and verify your first developer login.' },
   { label: 'Choose a server', href: '/platform/', description: 'Estimate disk space and memory. Check the Ubuntu and processor requirements against recorded test runs.' },
-  { label: 'Daily development', href: '/daily-use/', description: 'Set up a project, leave a terminal running and open a private web preview from your laptop.' },
-  { label: 'CLI and configuration', href: '/reference/', description: 'Look up a command, TOML key, file location or exit code and see what changes on the host.' },
+  { label: 'Daily development', href: '/daily-use/', description: 'Open a project, ask an agent to check the server and reconnect to a running terminal.' },
+  { label: 'CLI and configuration', href: '/reference/', description: 'Look up commands, compact reports, TOML settings, file locations and exit codes.' },
   { label: 'Security and trust', href: '/security/', description: 'Follow the SSH keys, privileges and software downloads across the two accounts.' },
-  { label: 'Operations and recovery', href: '/recovery/', description: 'Read a health report, recover from an interrupted install and check the machine after a reboot.' },
+  { label: 'Operations and recovery', href: '/recovery/', description: 'Upgrade a Workbench tool, recover from an interrupted install and check the machine after a reboot.' },
   { label: 'Inside the engine', href: '/architecture/', description: 'Trace a resource through inspection, confirmation, a fresh check and the final write.' },
   { label: 'Build on Root', href: '/extend/', description: 'Compile a custom binary with your own packages, files and operations.' },
+  { label: 'Recipes for Discourse', href: '/recipes/', description: 'Combine three reusable components to start rootless Docker, install the dv CLI and check both after a reboot.' },
 ] as const

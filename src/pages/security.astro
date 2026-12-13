@@ -58,31 +58,34 @@ ssh root@203.0.113.10 id -un`}
 
   <h2 id="trust">Checks before a write</h2>
   <p>The stock <code>plan</code>, <code>status</code> and <code>doctor</code> commands inspect the host without writing to it. A successful inspection can still leave a problem for the next write. For example, <code>doctor</code> warns about an untrusted configuration while <code>apply</code> refuses to use it.</p>
-  <p>Before <code>apply</code>, <code>secret</code> or a custom <code>run</code> can proceed, Root checks the platform, systemd and the caller’s root privileges. It verifies the running executable and the resolved configuration file. Both files and the directories leading to them must belong to root and deny writes to the group and everyone else. This is why the <a href="/get-started/">installation guide</a> stages files under <code>/root</code>.</p>
-  <p>Apply and named operations share a lock. A second one exits with code <code>4</code> while the first is running. Apply takes that lock before asking you to confirm. Declining can leave the state directory and lock file in place. After confirmation, apply checks each pending item again before changing it.</p>
+  <p>Before <code>apply</code>, <code>upgrade TOOL --yes</code>, <code>secret</code> or a custom <code>run</code> can proceed, Root checks the platform, systemd and the caller’s root privileges. It verifies the running executable and the resolved configuration file. Both files and the directories leading to them must belong to root and deny writes to the group and everyone else. This is why the <a href="/get-started/">installation guide</a> stages files under <code>/root</code>.</p>
+  <p>Apply, confirmed tool upgrades and named operations share a lock. A second one exits with code <code>4</code> while the first is running. Apply takes that lock before asking you to confirm. Declining can leave the state directory and lock file in place. After confirmation, apply checks each pending item again before changing it.</p>
 
   <h2 id="downloads">Software you trust</h2>
   <table aria-label="Software sources and trust decisions">
     <thead><tr><th scope="col">Source</th><th scope="col">What to verify</th></tr></thead>
     <tbody>
       <tr><th scope="row">Pipal Root</th><td>The pre-release archives are unsigned. Build a checkout you trust. Compare the server’s SHA-256 with the checksum printed on your build machine before unpacking.</td></tr>
-      <tr><th scope="row">Workbench tools</th><td>The plan shows each direct download URL and <a href={docs('workbench.md')}>pinned digest</a>. Root checks the bytes before unpacking. The developer runs the tools. A matching digest still depends on the original release being trustworthy.</td></tr>
+      <tr><th scope="row">Workbench tools</th><td>Setup and <code>upgrade TOOL</code> use the version and <a href={docs('workbench.md')}>SHA-256 compiled into Root</a>. Root verifies downloads before unpacking. The developer runs the tools.</td></tr>
+      <tr><th scope="row">Latest releases</th><td><a href="/reference/#upgrade"><code>upgrade TOOL --latest</code></a> trusts GitHub release metadata or the herdr-core publisher manifest for the version and digest. Root requires the expected asset URL and architecture. It checks the package bytes against that digest without independently verifying a signature or attestation.</td></tr>
       <tr><th scope="row">Apt packages</th><td>Apt checks signed repository metadata and package checksums. The Docker and Tailscale switches can each add a vendor source with its own embedded signing key. Package installation scripts run as root.</td></tr>
       <tr><th scope="row">Developer tools</th><td><code>mise install</code> and the first launch of Neovim download additional code as the developer. Review your runtime and plugin choices separately.</td></tr>
     </tbody>
   </table>
-  <p>The <a href="/daily-use/#containers">rootless Docker setup</a> masks the system Docker and containerd units before package installation. You finish the setup as the developer. If you enable Tailscale, its daemon runs as root and you decide when to join the network.</p>
+  <p>A confirmed upgrade rechecks the existing root-owned launcher before switching it to the verified release. Keep other privileged writers out of those paths. The <a href="/recovery/#upgrades">previous release stays on disk</a>.</p>
+  <p>The <a href="/daily-use/#containers">rootless Docker setup</a> masks the system Docker and containerd units before package installation. With the stock build, finish setup as the developer if needed. If you enable Tailscale, its daemon runs as root and you decide when to join the network.</p>
 
   <h2 id="files">Existing files and data</h2>
   <p>The built-ins create missing items and preserve existing configuration files with two exceptions. With <code>shell.path_block</code>, apply can add a marked PATH block to a suitable developer-owned <code>~/.bashrc</code> and set its mode to <code>0600</code>. With the firewall switch, UFW writes its own rules and state files.</p>
   <p>Read the explanation beside a <code>present</code> row. Sometimes it means Root found an existing item and left it alone. Disabling a switch later skips that work on future runs. It leaves earlier changes in place.</p>
   <aside><strong>Custom builds can replace files.</strong> An extension can declare a path it owns. A regular file there with root as owner and group and a single link may be replaced if the content or mode differs. That metadata cannot tell you who originally created the file. Review the <a href="/extend/#component">component source</a> and its planned replacements.</aside>
+  <p>Review the Go code, dependencies and embedded scripts in a <a href="/recipes/">recipe</a> before using the binary. Root checks file ownership and command arguments. It cannot sandbox compiled code or prove that a custom probe and its subprocesses leave the machine unchanged.</p>
 
   <h2 id="secrets">Secrets and logs</h2>
   <p>Keep credentials out of TOML, command arguments and terminal output. The default configuration is readable by other users. Use <a href="/reference/#secret"><code>secret</code></a> with input from a protected file or a process that supplies the value securely.</p>
   <Snippet label="Server · root" copyLabel="Copy secret storage example" code="pipal-root secret app-token < /root/app-token.input" />
   <p>This example assumes you already have a root-only input file. Root stores the exact bytes, including a trailing newline, at <code>/etc/pipal-root/secrets/app-token</code> with mode <code>0600</code>. Filesystem permissions protect the value. The command validates the host and configuration before reading input and opens no command log.</p>
-  <p>Apply logs command arguments under <code>/var/lib/pipal-root/logs/</code>. It leaves out standard input and command output. Root filters recognized credentials in its own messages, but <a href="/extend/#scripts">custom actions</a> inherit the terminal streams directly. Anything they print can reach your terminal or a service journal.</p>
+  <p>Apply, confirmed upgrades and named runs keep command logs under <code>/var/lib/pipal-root/logs/</code>. Logs leave out standard input and command output. Root filters recognized credentials in its own messages, but <a href="/extend/#scripts">custom actions</a> inherit the terminal streams directly. Anything they print can reach your terminal or a service journal.</p>
 
   <h2 id="operator">What stays with you</h2>
   <ul>

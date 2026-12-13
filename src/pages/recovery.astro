@@ -5,12 +5,13 @@ import { docs } from '../data/site'
 
 const sections = [
   { id: 'checks', title: 'Routine checks' },
+  { id: 'upgrades', title: 'Upgrade a Workbench tool' },
   { id: 'access', title: 'Verify SSH and firewall' },
   { id: 'interrupted', title: 'Resume an interrupted apply' },
   { id: 'diagnosis', title: 'Diagnose a refusal' },
   { id: 'reboot', title: 'Plan a reboot' },
   { id: 'backups', title: 'Back up and restore' },
-  { id: 'versions', title: 'Change versions' },
+  { id: 'versions', title: 'Change the Root version' },
 ]
 ---
 <Guide
@@ -30,6 +31,7 @@ const sections = [
     <Snippet copyLabel="Copy host inspection commands" label="Server · root" code={`pipal-root status --exit-code
 pipal-root doctor
 systemctl --failed`} />
+    <p>For a shorter routine check, use <a href="/reference/#compact"><code>pipal-root status --compact --exit-code</code></a> and <code>pipal-root doctor --compact</code>. Return to full output to review preserved files or manual steps.</p>
     <h3>Does the machine match the configuration?</h3>
     <p>
       Read the message beside each <a href="/reference/#status">status</a> entry.
@@ -57,6 +59,25 @@ systemctl --failed`} />
       <li><strong>Memory.</strong> Below 512 MiB of available memory, doctor warns you. Check the load while your usual projects and agents are running.</li>
       <li><strong>Updates.</strong> Doctor checks how unattended security upgrades are configured. Check pending updates yourself and schedule maintenance when a reboot is required.</li>
     </ul>
+  </section>
+
+  <section>
+    <h2 id="upgrades">Upgrade a Workbench tool</h2>
+    <p>To update an installed tool independently of <a href="#versions">the Root binary</a>, preview one release at a time. For example, with Codex enabled, check the publisher’s current stable release and compare the launcher paths in the plan.</p>
+    <Snippet label="Server · developer" copyLabel="Copy Codex upgrade preview" code="pipal-root upgrade codex --latest" />
+    <p>Review the <a href="/security/#downloads">download source and checksum</a>. Each invocation looks up the release again. If you want the version compiled into Root, omit <code>--latest</code> from both commands. For an approved update, use the root session.</p>
+    <Snippet label="Server · root" copyLabel="Copy Codex upgrade command" code="pipal-root upgrade codex --latest --yes" />
+    <p>Keep the old and new paths from the report. Check which executable your developer shell finds. A user installation earlier on PATH can hide the launcher under <code>/usr/local/bin</code>.</p>
+    <Snippet label="Server · developer" copyLabel="Copy launcher and version checks" code={`command -v codex
+readlink /usr/local/bin/codex
+codex --version`} />
+    <h3>If the switch failed</h3>
+    <ul>
+      <li>A failed lookup, download or checksum leaves the old launcher in place. Check the error and its source before retrying.</li>
+      <li>An interruption can leave a new version directory without a launcher. Verify it is unused before moving it aside. Root refuses occupied destinations, foreign launchers and downgrades.</li>
+      <li>For a regression, use the <a href={docs('operations.md#restore-the-previous-codex-launcher')}>manual launcher recovery procedure</a> with the exact paths from your upgrade. It checks the retained release under the shared lock. Verify the result again as the developer.</li>
+    </ul>
+    <p>See the <a href="/reference/#upgrade">supported tools</a> before selecting another launcher. The <a href="/recipes/#update-dv">Discourse dv updater</a> is a separate operation that requires a specific mise release.</p>
   </section>
 
   <section>
@@ -133,7 +154,7 @@ dpkg --audit`} />
     </p>
     <aside>
       <strong>Leave the lock file in place.</strong> The empty file at
-      <code>/var/lib/pipal-root/lock</code> is normal. The running apply or named
+      <code>/var/lib/pipal-root/lock</code> is normal. The running apply, confirmed upgrade or named
       operation releases its lock on exit. Deleting the file can let two writers
       run at once.
     </aside>
@@ -177,7 +198,7 @@ pipal-root status --exit-code`} />
       <tbody>
         <tr><td>2</td><td>Unreadable configuration or invalid key</td><td>Create the starter with <code>pipal-root init</code> if absent, or pass the correct <code>--config</code> path. Fix all listed keys together.</td></tr>
         <tr><td>3</td><td>Unsupported platform</td><td>Check for Ubuntu Server 26.04 LTS on amd64 with systemd as PID 1. Arm64 requires explicit experimental opt-in.</td></tr>
-        <tr><td>4</td><td>Another command holds the lock</td><td>Wait for the active apply or named run to finish, then retry.</td></tr>
+        <tr><td>4</td><td>Another command holds the lock</td><td>Wait for the active apply, confirmed upgrade or named run to finish, then retry.</td></tr>
         <tr><td>1</td><td>Root session or installed executable required</td><td>Use a root SSH login and the executable installed by <code>install.sh</code>. Check <a href="/get-started/">installation</a> if running from a checkout.</td></tr>
         <tr><td>1</td><td>Untrusted configuration</td><td>Inspect the named path and its parents. The configuration path needs root ownership and must prevent group and world writes.</td></tr>
         <tr><td>1</td><td>Proposed home occupied</td><td>Inspect the existing files before making changes. Choose another account name or preserve the directory elsewhere.</td></tr>
@@ -251,7 +272,7 @@ docker context show`} />
   </section>
 
   <section>
-    <h2 id="versions">Change versions</h2>
+    <h2 id="versions">Change the Root version</h2>
     <p>
       For an upgrade, verify the newer archive and follow the
       <a href="/get-started/">installer steps</a> as root. The installer keeps

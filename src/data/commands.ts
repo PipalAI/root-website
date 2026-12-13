@@ -3,11 +3,12 @@ import plan from './cli/fresh-cloud-plan.txt?raw'
 import apply from './cli/fresh-cloud-apply.txt?raw'
 import clean from './cli/fresh-cloud-clean-plan.txt?raw'
 import doctor from './cli/fresh-cloud-doctor.txt?raw'
+import upgrade from './cli/upgrade-codex.txt?raw'
 
-// The test fixture records a non-interactive apply. Show the standard
-// confirmation prompt in both views, before the command log is opened.
+// Root's transcript test joins the full plan to the output of apply --yes.
+// Illustrate the interactive prompt between the plan and the command log.
 const confirmation = 'Apply these changes? [y/N] y'
-const interactiveApply = apply.replace('Command log:', confirmation + '\nCommand log:')
+const interactiveApply = [plan.trimEnd(), confirmation, apply].join('\n')
 
 // Keep the full test transcripts for the reader. For the short view, trim
 // long explanations and show selected resource IDs from the same fixture.
@@ -51,5 +52,10 @@ export const examples = [
     output: doctor,
     excerpt: doctor.trim().split('\n').filter(line => line.startsWith('  '))
       .map(line => line.slice(0, 33).trimEnd()).join('\n'),
+  },
+  {
+    id: 'upgrade', args: 'upgrade codex', label: 'Preview an upgrade',
+    explanation: 'Preview the pinned Codex release without installing it. Add --latest to check the publisher’s stable release.',
+    output: upgrade, excerpt: upgrade.trim(),
   },
 ]

@@ -14,9 +14,34 @@ for (const path of ['/', '/get-started/']) {
 
 test('Get started opens the installation guide', async ({ page }) => {
   await page.goto('/')
+  await expect(page.getByRole('link', { name: 'Pipal Root on GitHub' })).toHaveAttribute('href', 'https://github.com/PipalAI/root')
   await page.getByRole('link', { name: /get started/i }).first().click()
   await expect(page).toHaveURL('/get-started/')
+  await expect(page.locator('#command-1-1')).toHaveText('git clone https://github.com/PipalAI/root.git pipal-root && cd pipal-root')
   await expect(page.getByText('go run ./packaging/build-release.go -out dist')).toBeVisible()
+})
+
+test('apply shows the full plan once before the illustrated confirmation and progress', async ({ page }) => {
+  await page.goto('/#how-it-works')
+  const plan = await page.locator('#transcript-plan pre').textContent()
+  await page.locator('[data-command=apply]').click()
+  await page.locator('[data-show=apply]').click()
+  const output = await page.locator('#transcript-apply pre').textContent()
+  expect(output?.split('Apply these changes? [y/N] y\n')).toEqual([`${plan}\n`, expect.stringMatching(/^Command log:/)])
+  expect(output).toContain('If rootless Docker is not already configured')
+})
+
+test('the upgrade example copies only the preview and shows the verified target', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  await page.goto('/#how-it-works')
+  await page.locator('[data-command=upgrade]').click()
+  await page.getByRole('button', { name: 'Copy upgrade command' }).click()
+  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe('pipal-root upgrade codex')
+  await page.locator('[data-show=upgrade]').click()
+  const result = page.locator('#transcript-upgrade')
+  await expect(result).toContainText('Switch /usr/local/bin/codex')
+  await expect(result).toContainText(/SHA-256 [a-f0-9]{64}/)
+  await expect(result).not.toContainText('Applying ')
 })
 
 test('the guide contents jump to the checksum command and copy it', async ({ page, context }) => {

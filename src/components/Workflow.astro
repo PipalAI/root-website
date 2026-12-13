@@ -9,7 +9,7 @@ const initial = 'plan'
   <div class="content">
     <p class="eyebrow">How it works</p>
     <h2 id="how-heading">Plan before you <em>apply.</em></h2>
-    <p class="intro">Describe your server in one TOML file. See what each command does on a fresh machine.</p>
+    <p class="intro">Describe your server in one TOML file. Walk through first setup, health checks and a tool upgrade.</p>
     <div class="commands js-only" aria-label="Command examples" role="group">
       {examples.map(({ id, label }) => (
         <button type="button" aria-pressed={id === initial} aria-controls={`panel-${id}`} data-command={id}>
@@ -38,11 +38,11 @@ const initial = 'plan'
             })}</pre>
           </div>
           <div class="bar bottom">
-            <span>{id === 'init' ? 'Example output' : 'Shortened example'}</span>
+            <span>{excerpt === output.trim() ? 'Example output' : 'Shortened example'}</span>
             <button type="button" data-show={id} class="js-only">Full transcript <Icon name="external" size={14} /></button>
           </div>
         </div>
-        <p class="explanation">{explanation}</p>
+        <p class="explanation">{explanation} {id === 'upgrade' && <a href="/reference/#upgrade">See supported tools</a>}</p>
         <dialog id={`transcript-${id}`} aria-labelledby={`caption-${id}`}>
           <div class="bar">
             <span id={`caption-${id}`}># pipal-root {args}</span>
@@ -143,6 +143,7 @@ const initial = 'plan'
   .bar button { display: flex; align-items: center; gap: .45rem; padding-block: .6rem; color: var(--console-text); }
   .bar button:hover { color: var(--console-accent); }
   .explanation { font-size: .95rem; margin-top: 1.2rem; }
+  .explanation a { color: var(--green); text-decoration: underline; text-underline-offset: .2em; }
   dialog { width: min(92vw, 50rem); padding: 0; overflow: visible; max-height: 85dvh; }
   dialog::backdrop { background: #101c16ae; }
   dialog pre { overflow: auto; max-height: calc(85dvh - 4rem); padding: 1.6rem; font-size: .875rem; }
@@ -168,7 +169,8 @@ const initial = 'plan'
     .bottom { padding-inline: 1.2rem; font-size: .785rem; }
   }
   @media (max-width: 26rem) {
-    .commands { justify-content: space-between; gap: .25rem; width: 100%; }
+    .commands { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0 .75rem; width: 100%; }
+    .commands button { justify-content: center; }
     .commands code { font-size: .78rem; }
     .terminal { font-size: clamp(.68rem,3.1vw,.8rem); }
     .session { padding: 1.15rem .65rem .75rem; }
