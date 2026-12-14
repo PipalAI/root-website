@@ -130,6 +130,7 @@ test('search distinguishes upgrade, operation help, operator instructions and re
     ['operator skill', '/docs/daily-use/#agents'],
     ['--json', '/docs/reference/#options'],
     ['--expect-plan', '/docs/reference/#options'],
+    ['plan ID', '/docs/reference/#apply'],
     ['operations', '/docs/reference/#operations'],
     ['manage several machines', '/docs/agents/#machines'],
     ['rootless-docker/setup', '/docs/recipes/#plan'],
@@ -140,6 +141,18 @@ test('search distinguishes upgrade, operation help, operator instructions and re
   await search.getByRole('searchbox').press('Enter')
   await expect(page).toHaveURL('/docs/recipes/#plan')
   await expect(page.locator('h2#plan')).toBeInViewport()
+})
+
+test('the agent and platform guides link the recorded setup trial', async ({ page }) => {
+  const trial = 'https://github.com/PipalAI/root/blob/main/docs/results/2026-12-14-personal.md'
+  await page.goto('/docs/agents/#machines')
+  const aside = page.locator('#machines ~ aside').first()
+  await expect(aside.getByRole('link', { name: 'recorded trial' })).toHaveAttribute('href', trial)
+  await expect(aside).toContainText('terminal survived logout')
+  await expect(aside).toContainText('hasn’t yet verified a complete live installation by an agent starting with just the repository link')
+  await page.goto('/docs/platform/#evidence')
+  const entry = page.locator('#evidence').locator('..').getByRole('link', { name: 'prepared the personal server build' })
+  await expect(entry).toHaveAttribute('href', trial)
 })
 
 test('the homepage links to a separate recipe build with a matching command name', async ({ page }) => {

@@ -10,7 +10,7 @@ import Handbook from './Handbook.astro'
       <div>
         <h3>What makes Root agent-first?</h3>
         <p>Root ships <a href="/docs/daily-use/#agents">instructions for your agent</a> and reports it can read directly. It can tell a failed check from a missing prerequisite, show you the proposed changes and verify the result.</p>
-        <p>For an approved setup, your agent can give Root the ID of the plan you reviewed. If the pending changes differ, Root stops before applying them.</p>
+        <p>For an approved setup, your agent can give Root the ID of the plan you reviewed. If the build, configuration or pending changes have changed since then, Root refuses and you review a fresh plan.</p>
         <a class="text-link" href="/docs/agents/#approval">See how approval works <Icon name="arrow" size={16} /></a>
       </div>
       <div>

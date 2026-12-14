@@ -76,7 +76,10 @@ import { version, repo } from '../data/site'
     .actions { column-gap: .8rem; }
     .actions .button { font-size: .875rem; gap: .45rem; }
     .actions .primary { padding-inline: .85rem; }
-    .actions a:last-child :global(svg) { display: none; }
+    /* The icon only runs out of room when the hero is stacked. */
+    @media (max-width: 48rem) {
+      .actions a:last-child :global(svg) { display: none; }
+    }
   }
   @container (max-width: 21rem) {
     .actions .primary :global(svg) { display: none; }

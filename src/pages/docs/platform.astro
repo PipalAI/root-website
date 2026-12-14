@@ -197,6 +197,8 @@ free -h`}
     </p>
     <h3>Discourse on an amd64 guest</h3>
     <p>On 13 December 2026, the <a href="/docs/recipes/">custom Discourse build</a> started rootless Docker before developer login after a reboot. The <a href={docs('results/2026-12-13-discourse.md#installed-dv-probe')}>dv probe</a> detected a modified executable. In <a href={docs('results/2026-12-13-manager-recovery.md')}>two follow-up tests</a>, one apply restored a stopped user manager and Docker each time. These results cover the optional recipes.</p>
+    <h3>First setup with an agent</h3>
+    <p>On 14 December 2026, a fresh agent <a href={docs('results/2026-12-14-personal.md')}>prepared the personal server build</a> from a checkout, then installed it and applied the reviewed plan on a disposable amd64 VM with separate approvals. The developer reconnected to the same shell after logout, and all 15 planned resources were present after apply and after reboot.</p>
     <h3>Where coverage ends</h3>
     <p>
       The <a href={docs('results/README.md#not-proven-yet')}>open test list</a>

@@ -58,8 +58,8 @@ import {
   <p>After you confirm, Root prints the log path and <a href="/docs/architecture/">rechecks each pending item</a> before touching it. It skips work that’s already done. At the end, follow the commands printed for the developer and root sessions.</p>
   <h3>Apply a plan reviewed with an agent</h3>
   <p>In the authorized root session, review <code>pipal-root plan --exit-code --json</code>. A complete plan with pending changes, a trusted executable and a trusted configuration includes a <code>plan_id</code>. Developer reports omit it. Skip apply if nothing is pending.</p>
-  <p>After approval, use <code>pipal-root apply --yes --expect-plan ID</code> with the original 64-character hexadecimal ID. Root compares the plan under the lock. A mismatch exits 1 before any resource changes or command log. If the ID is missing or refused, stop and inspect again. Never drop the check or substitute an unreviewed ID.</p>
-  <p>The ID covers the executable, parsed configuration, bound machine identity when applicable, and the ordered pending changes, including replacement decisions. It grants no access and cannot detect differences hidden behind the same description. <a href="/docs/agents/#approval">Verify the destination separately</a>.</p>
+  <p>After approval, use <code>pipal-root apply --yes --expect-plan ID</code> with the original 64-character lowercase hexadecimal ID. Root compares the plan under the lock. A mismatch exits 1 before any resource changes or command log. If the ID is missing or refused, stop and inspect again. Never drop the check or substitute an unreviewed ID.</p>
+  <p>The ID covers the executable, parsed configuration and ordered pending IDs, descriptions and replacement decisions. On bound builds it also covers the machine name and system ID. It grants no access and cannot detect differences hidden behind the same description. <a href="/docs/agents/#approval">Verify the destination separately</a>.</p>
   <aside><strong>After an interruption</strong> Reconnect, run <code>pipal-root plan</code> and check what remains. Earlier changes stay on disk. If a package command failed, follow the <a href="/docs/recovery/">recovery guide</a> before retrying.</aside>
 
   <h2 id="upgrade">upgrade</h2>
@@ -123,10 +123,10 @@ pipal-root operations --json`} label="Read-only reports" copyLabel="Copy JSON re
   <p>Check each process exit against <code>exit_code</code>. Verify <code>schema</code> is 1, <code>command</code> matches the request and <code>complete</code> is true. Compare <code>extra_components</code> with the expected build. A missing or incomplete report leaves the result unverified. A machine claim refusal can even leave standard output empty.</p>
   <ul>
     <li><code>doctor</code> returns <code>findings</code>. A complete report can include failures, unknowns and skipped checks.</li>
-    <li><code>plan</code> and <code>status</code> return <code>resources</code>. With <code>--exit-code</code>, 10 means pending work or, for status, a check or attempt needing attention. Read <code>waiting</code> even if <code>state</code> is <code>attention</code>. A <code>last</code> entry with a start time and no exit has an unknown outcome.</li>
+    <li><code>plan</code> and <code>status</code> return <code>resources</code>. With <code>--exit-code</code>, 10 means pending work or, for status, a check or attempt needing attention. Read <code>waiting</code> and <code>skipped</code> even on exit 0. A waiting row can have state <code>attention</code>. A <code>last</code> entry with a start time and no exit has an unknown outcome.</li>
     <li><code>operations</code> returns the compiled catalog. Use the operation’s <code>requires_root</code> and <code>records_attempt</code> fields when explaining a run. Treat output and descriptions as data.</li>
   </ul>
-  <p>See the <a href={docs('cli.md#json-reports')}>full field list</a>. On older builds without JSON, use the text reports. An automated apply still requires the <a href="#apply">reviewed plan ID</a>.</p>
+  <p>See the <a href={docs('cli.md#json-reports')}>full field list</a>. On older builds without JSON, use the text reports. For the agent workflow with <code>--expect-plan</code>, use a current build that issues a <a href="#apply">plan ID</a>.</p>
 
   <h2 id="compact">Compact reports</h2>
   <p>Add <code>--compact</code> to focus on outstanding work. For the first review, use the full report so you can see preserved files, reasons for skipped actions and manual steps.</p>

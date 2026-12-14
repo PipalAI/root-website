@@ -21,6 +21,7 @@
   --muted: #5c695e;
   --rule: #e4decf;
   --edge: #cfc8b6;
+  --control-border: #8b826c;
   --green: #375641;
   --deep: #375641;
   --button-text: #fffdf7;
@@ -34,6 +35,15 @@
   --console-muted: #a7bdac;
   --console-accent: #b1d99d;
   --console-rule: #ffffff1f;
+  --illustration-page: #fffdf6;
+  --illustration-page-middle: #faf7eb;
+  --illustration-page-back: #fefbef;
+  --illustration-page-block: #d6d8ba;
+  --illustration-page-fold: #e4e5d4;
+  --illustration-page-lines: #c2ceb8;
+  --illustration-bookmark: #71946f;
+  --illustration-clock-face: #faf7f0;
+  --illustration-clock-ticks: #9eb59b;
   --gutter: clamp(1.4rem, 6.8vw, 7rem);
   --panel-gap: clamp(2rem, 4.5vw, 4rem);
   --control-height: 3rem;
@@ -55,6 +65,7 @@
   --muted: #abb6a6;
   --rule: #334638;
   --edge: #526755;
+  --control-border: #728b76;
   --green: #a6ccab;
   --deep: #b5d8b0;
   --button-text: #16241b;
@@ -63,6 +74,18 @@
   --led: #93c67f;
   --console: #0e1611;
   --console-top: #142119;
+  --illustration-page: #bcb7a0;
+  --illustration-page-middle: #ada994;
+  --illustration-page-back: #a19e86;
+  --illustration-page-block: #96977f;
+  --illustration-page-fold: #5a6253;
+  --illustration-page-lines: #565f50;
+  --illustration-page-edge: #526755;
+  --illustration-strong-ink: #375641;
+  --illustration-bookmark: #344f3d;
+  --illustration-bookmark-shade: #101311;
+  --illustration-clock-face: #bcb7a0;
+  --illustration-clock-ticks: #585f50;
   --shadow: 0 16px 45px -19px #0009;
 }
 * { box-sizing: border-box; }

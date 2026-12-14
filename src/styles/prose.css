@@ -41,3 +41,20 @@
   .prose th, .prose td { padding: .7rem .55rem .7rem 0; }
   .prose aside { padding: 1rem; }
 }
+@media (max-width: 27rem) {
+  /* Size columns for whole words, with an emergency break for long paths. */
+  .prose table { overflow-wrap: break-word; }
+  .prose table code {
+    display: inline-block;
+    max-inline-size: 100%;
+    overflow-wrap: anywhere;
+  }
+  /* An inline block drops the link's underline, so the code draws its own. */
+  .prose table a code { text-decoration: inherit; text-underline-offset: .19rem; }
+  .prose thead th, .prose .options td { text-wrap: balance; }
+  .prose table[aria-label="Which command to use and who can run it"] th code { white-space: nowrap; }
+  .prose #diagnosis ~ table :is(th, td):nth-child(2) { width: 32%; }
+  .prose :is(.options, #diagnosis ~ table, [aria-label="Which command to use and who can run it"]) :is(th, td) {
+    padding-block: .55rem;
+  }
+}

@@ -20,7 +20,14 @@ const { task, prompt } = requests[id]
     color: var(--green);
     padding: .8rem 1.55rem 1.4rem;
   }
-  .bar { display: flex; justify-content: space-between; align-items: center; margin-right: -.6rem; min-height: 2.35rem; }
+  .bar { position: relative; display: flex; justify-content: space-between; align-items: center; margin-right: -.6rem; min-height: 2.35rem; }
+  .bar :global(.copy-control) { position: static; }
+  .request .bar :global([role=status]:not(.visually-hidden)) {
+    right: 0;
+    top: calc(100% + .35rem);
+    transform: none;
+  }
+  .request:has(:global([role=status]:not(.visually-hidden))) p { padding-top: 2.5rem; }
   .bar strong { color: var(--green); font: 630 .9rem/1.4 var(--sans); }
   .request p { margin: .35rem 0 0; color: var(--ink); font: 430 1.04rem/1.65 var(--sans); overflow-wrap: anywhere; }
   @media (max-width: 38rem) {

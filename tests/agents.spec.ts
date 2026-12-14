@@ -13,10 +13,11 @@ test('the first action leads to a copyable request and a separate approval step'
   await page.getByRole('button', { name: 'Copy prompt to set up a new server' }).click()
   const prompt = (await page.locator('#prompt-setup').textContent())!
   await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(prompt)
-  expect(prompt).toContain(repo)
-  expect(prompt).toContain('wait for my approval')
+  expect(prompt).toBe(`Use ${repo} to prepare an Ubuntu development server for Node.js. I want a new developer account, Git and a terminal I can reconnect to. Build and test it locally. Show me the proposal and wait for my approval before connecting to the server.`)
   const article = page.locator('[data-guide]')
   await expect(article).toContainText('limit live work to read-only checks')
+  await expect(page.locator('#approval + p')).toHaveText('A question only authorizes inspection. Installation and applying the live plan each need your approval.')
+  await expect(page.locator('#approval + p + ol')).toContainText('compares both SHA-256 values with the local ones')
   await article.getByRole('link', { name: 'original plan ID' }).click()
   await expect(page).toHaveURL('/docs/reference/#apply')
   await expect(page.locator('[data-guide]')).toContainText('pipal-root apply --yes --expect-plan ID')
@@ -26,7 +27,15 @@ test('each example copies only the request and links to the same prompt in the h
   await context.grantPermissions(['clipboard-read', 'clipboard-write'])
   await page.goto('/#how-it-works')
   const examples = page.locator('#how-it-works')
-  const radio = examples.getByRole('radio')
+  const radio = examples.getByRole('radiogroup', { name: 'Ask your agent.' }).getByRole('radio')
+  await expect(radio).toHaveCount(4)
+  const choicesAndPanes = examples.locator('input[type=radio], .example')
+  expect(await choicesAndPanes.evaluateAll(nodes =>
+    nodes.map(node => node.getAttribute('aria-controls') ?? node.id)
+  )).toEqual([
+    'example-setup', 'example-health', 'example-upgrade', 'example-discourse',
+    'example-setup', 'example-health', 'example-upgrade', 'example-discourse',
+  ])
   const prompts = new Map<string, string>()
   for (const [index, task] of ['setup', 'health', 'upgrade', 'discourse'].entries()) {
     await examples.locator('label').nth(index).click()
@@ -57,7 +66,9 @@ test('example requests are keyboard accessible without JavaScript', async ({ bro
   await expect(region.locator('#prompt-health')).toBeVisible()
   await expect(region.locator('#prompt-setup')).toBeHidden()
   await expect(region.getByRole('button')).toHaveCount(0)
-  await region.getByRole('link').click()
+  await page.keyboard.press('Tab')
+  await expect(region.getByRole('link')).toBeFocused()
+  await page.keyboard.press('Enter')
   await expect(page).toHaveURL('/docs/agents/#health')
   await page.close()
 })

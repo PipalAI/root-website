@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://root.pipalai.org/sitemap.xml

@@ -22,7 +22,7 @@ const steps = [
       <p class="eyebrow">A day on your server</p>
       <h2 id="sessions-title">Close the laptop.<br /><em>Keep the shell.</em></h2>
     </div>
-    <p>Pipal Root sets up your developer account and installs <a href="/docs/daily-use/#sessions">herdr-core</a>. That tool keeps a terminal session running on the server when you disconnect.</p>
+    <p>Pipal Root can create your developer account, and it installs <a href="/docs/daily-use/#sessions">herdr-core</a>. That tool keeps a terminal session running on the server when you disconnect.</p>
   </div>
   <ol role="list">
     {steps.map(({title, time, text}, index) =>
@@ -33,11 +33,11 @@ const steps = [
             {index === 1 ?
               <g transform="translate(96 119) scale(.56)">
                 <Server mesh="session-mesh"/>
-                <g transform="translate(86 -106) scale(1.16)" stroke="#43684f">
-                  <circle r="56" fill="#faf7f0" stroke-width="7" />
-                  <circle r="44" stroke="#9eb59b" stroke-width="4" stroke-dasharray="2 21.038" />
+                <g transform="translate(86 -106) scale(1.16)" stroke="var(--illustration-strong-ink, #43684f)">
+                  <circle r="56" fill="var(--illustration-clock-face)" stroke-width="7" />
+                  <circle r="44" stroke="var(--illustration-clock-ticks)" stroke-width="4" stroke-dasharray="2 21.038" />
                   <path d="M0 -34V0L-2 -23" stroke-width="6" />
-                  <circle r="6" fill="#43684f" />
+                  <circle r="6" fill="var(--illustration-strong-ink, #43684f)" />
                 </g>
               </g>
               :
@@ -96,7 +96,7 @@ const steps = [
   h3 { font-size: clamp(1.45rem,2vw,1.8rem); }
   h3 span { display: block; color: var(--green); font: 550 .8rem/1.3 var(--mono); margin-bottom: .5rem; }
   li p { margin-top: .9rem; }
-  .intro a { color: var(--green); text-decoration: underline; text-underline-offset: .2em; }
+  .intro a { color: var(--green); text-decoration: underline; text-underline-offset: .2em; white-space: nowrap; }
   .foot { margin-top: 2rem; border-top: 1px solid var(--rule); padding-top: 1.5rem; align-items: center; flex-wrap: wrap; gap: .75rem; font-size: .94rem; }
   @media (max-width: 57rem) {
     .intro { display: block; }

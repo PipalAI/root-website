@@ -65,7 +65,7 @@ Astro defaults to `https://root.pipalai.org` for canonical links and social meta
 
 ## Keeping the site in sync
 
-The site builds independently of the Go repository. The current handbook follows [PipalAI/root at 137b0ff](https://github.com/PipalAI/root/tree/137b0ff9cb5182311b21020d520d552ad3c491dd). The command and local checkout directory are still named `pipal-root`.
+The site builds independently of the Go repository. The current handbook follows [PipalAI/root at c02868b](https://github.com/PipalAI/root/tree/c02868b6d7aff5705b205f1ddbc5e4dc812cfdb1). The command and local checkout directory are still named `pipal-root`.
 
 - Update `src/data/site.ts` and `src/data/guide.ts` with the release version and the setup steps in the project README.
 - Check the prompts and illustrative replies in `src/data/agents.ts` against the [operator skill](https://github.com/PipalAI/root/blob/main/.agents/skills/pipal-root/SKILL.md) and [private starter](https://github.com/PipalAI/root/tree/main/examples/personal). Keep live inspections from the public checkout read-only. The Codex example uses the versions in `src/data/cli/upgrade-codex.txt`.

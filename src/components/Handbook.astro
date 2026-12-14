@@ -5,18 +5,18 @@ import { trunk } from '../lib/logo'
 <svg viewBox="0 0 400 290" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
   <ellipse cx="201" cy="267" rx="192" ry="7" fill="var(--tree-wood)" opacity=".15" />
   <path d="M15 146Q114 125 200 173Q287 126 385 146L397 256Q286 234 220 266Q200 280 180 266Q112 235 3 256Z" fill="#38563e" />
-  <path d="M22 146Q118 123 200 175Q277 123 378 146L390 249Q279 229 200 263Q121 229 10 249Z" fill="#d6d8ba" stroke="#567759" />
+  <path d="M22 146Q118 123 200 175Q277 123 378 146L390 249Q279 229 200 263Q121 229 10 249Z" fill="var(--illustration-page-block)" stroke="var(--illustration-page-edge, #567759)" />
   {[1,-1].map(k => <g transform={k === 1 ? '' : 'translate(400 0) scale(-1 1)'}>
-    {[0, 4, 8].map(i => <path transform={`translate(${i*.5} ${-i})`} d="M14 245Q131 226 195 260" stroke="#899d7f" />)}
-    <path d="M29 134Q124 105 200 171V260Q144 210 16 237Z" fill="#fefbef" stroke="#718665" stroke-width="1.2" />
-    <path d="M36 132Q120 102 200 171V260Q126 200 23 231Z" fill="#faf7eb" stroke="#92a38b"/>
-    <path d="M45 121Q129 98 200 171V260Q126 195 31 224Z" fill="#fffdf6" stroke="#749173" stroke-width="1.2"/>
-    <path d="M193 169Q185 218 200 260L200 171Z" fill="#e4e5d4" />
+    {[0, 4, 8].map(i => <path transform={`translate(${i*.5} ${-i})`} d="M14 245Q131 226 195 260" stroke="var(--illustration-page-edge, #899d7f)" />)}
+    <path d="M29 134Q124 105 200 171V260Q144 210 16 237Z" fill="var(--illustration-page-back)" stroke="var(--illustration-page-edge, #718665)" stroke-width="1.2" />
+    <path d="M36 132Q120 102 200 171V260Q126 200 23 231Z" fill="var(--illustration-page-middle)" stroke="var(--illustration-page-edge, #92a38b)" />
+    <path d="M45 121Q129 98 200 171V260Q126 195 31 224Z" fill="var(--illustration-page)" stroke="var(--illustration-page-edge, #749173)" stroke-width="1.2" />
+    <path d="M193 169Q185 218 200 260L200 171Z" fill="var(--illustration-page-fold)" />
     {[0,1,2,3,4,5,6].map(i =>
-      <path d="M59 138Q112 126 174 167" transform={`translate(${-i*1.25} ${i*9.2})`} stroke={i === 0 ? '#6b8d6a' : '#c2ceb8'} stroke-width={i === 0 ? 3 : 1.8} stroke-dasharray={i === 0 || i === 6 ? '68 200' : '6 4 18 4 11 4 18 4 24 4'} />)}
+      <path d="M59 138Q112 126 174 167" transform={`translate(${-i*1.25} ${i*9.2})`} stroke={i === 0 ? 'var(--illustration-strong-ink, #6b8d6a)' : 'var(--illustration-page-lines)'} stroke-width={i === 0 ? 3 : 1.8} stroke-dasharray={i === 0 || i === 6 ? '68 200' : '6 4 18 4 11 4 18 4 24 4'} />)}
   </g>)}
-  <path d="M267 221L292 215L307 273L291 268L280 281Z" fill="#71946f"/>
-  <path d="M267 221L292 215L302 253L275 259Z" fill="#375640" opacity=".23" />
+  <path d="M267 221L292 215L307 273L291 268L280 281Z" fill="var(--illustration-bookmark)"/>
+  <path d="M267 221L292 215L302 253L275 259Z" fill="var(--illustration-bookmark-shade, #375640)" opacity=".23" />
   <g transform="translate(110 4) scale(2.25)">
     <path d={trunk} fill="var(--tree-wood)"/>
     {leaves.map(leaf =>

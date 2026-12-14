@@ -153,8 +153,39 @@ const links = [
   }
   @media (max-width: 35rem) {
     .github span { display: none; }
-    .github { padding-inline: .4rem; }
-    .separator { margin-inline: .4rem .15rem; }
+    .tools {
+      --target: max(44px, 2.6rem);
+      --extra: calc(var(--target) - 2.6rem);
+      position: relative;
+      margin-right: calc(-.6rem - var(--extra) / 2);
+    }
+    .tools button { position: relative; width: var(--target); height: var(--target); border-radius: 0; }
+    .tools button:hover { background: none; }
+    .tools button:hover::before {
+      content: '';
+      position: absolute;
+      inset: 50% auto auto calc(50% + var(--icon-shift, 0px));
+      translate: -50% -50%;
+      width: 2.6rem;
+      height: 2.6rem;
+      border-radius: 50%;
+      background: var(--wash);
+      pointer-events: none;
+    }
+    .github { width: var(--target); min-height: 44px; justify-content: center; }
+    .separator {
+      position: absolute;
+      right: calc(3 * 2.6rem + .15rem + var(--extra) / 2);
+      margin: 0;
+      pointer-events: none;
+    }
+    /* Keep icon centers at their original positions inside the wider targets. */
+    .tools :global(svg) { position: relative; left: var(--icon-shift, 0px); }
+    .search { --icon-shift: calc(2 * var(--extra)); }
+    .theme { --icon-shift: var(--extra); }
+    .github { --icon-shift: calc(var(--target) / 2 + 2.5 * var(--extra) - .95rem - 11.5px); }
+    :global(.no-js) .tools { margin-right: -.6rem; }
+    :global(.no-js) .github { --icon-shift: 0px; justify-content: flex-end; padding-right: .4rem; }
   }
   @media (max-width: 23rem) {
     .github, .separator { display: none; }

@@ -6,8 +6,8 @@ export const personal = repo + '/tree/main/examples/personal'
 export const requests = {
   setup: {
     task: 'Set up a new server',
-    prompt: `Help me set up my new Ubuntu server for Node.js development using ${repo}. I want a terminal I can reconnect to. Show me what you’d change and wait for my approval.`,
-    reply: 'I’d use mise for Node.js and herdr-core to keep your terminal running after you disconnect. The starter also includes Docker and Codex. Do you want either of those?',
+    prompt: `Use ${repo} to prepare an Ubuntu development server for Node.js. I want a new developer account, Git and a terminal I can reconnect to. Build and test it locally. Show me the proposal and wait for my approval before connecting to the server.`,
+    reply: 'I copied the personal starter, enabled account creation, ran the tests and built the binary locally. I’d add Git, herdr-core and a mise config for Node.js. Other switches, including Docker and Codex, stay off. I’ll wait for your approval before connecting to any server.',
     link: 'Walk through first setup',
   },
   health: {

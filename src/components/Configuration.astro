@@ -25,7 +25,8 @@ const presets = [
 <section class="section wrap" id="configuration" aria-labelledby="configuration-title">
   <p class="eyebrow">Configuration</p>
   <h2 id="configuration-title">Make it <em>yours.</em></h2>
-  <p class="intro">Your agent can draft this file for you. To explore the settings yourself, choose a preset and adjust the switches in your browser.</p>
+  <p class="intro js-only">Your agent can draft this file for you. To explore the settings yourself, choose a preset and adjust the switches in your browser.</p>
+  <noscript><p class="intro">Your agent can draft this file for you. The starter configuration below shows the default settings.</p></noscript>
   <div class="presets js-only">
     <div class="choices" role="group" aria-label="Configuration presets">
       {presets.map(({ label, omit, summary }, index) => (
@@ -163,7 +164,7 @@ const presets = [
     font: 480 1rem/1.5 var(--mono);
     width: min(48%, 13rem);
     min-height: var(--control-height);
-    border: 1px solid var(--edge);
+    border: 1px solid var(--control-border);
     padding: .5rem var(--control-inset);
     background: var(--surface);
     border-radius: .4rem;
@@ -198,7 +199,7 @@ const presets = [
   .actions :global(button:disabled) { opacity: .5; cursor: not-allowed; }
   pre { align-self: center; padding: 1.5rem; counter-reset: line; font-size: .94rem; line-height: 1.75; overflow-wrap: anywhere; white-space: pre-wrap; }
   pre code { font: inherit; }
-  .line::before { counter-increment: line; content: counter(line); text-align: right; display: inline-block; width: 1.35rem; margin-right: 1.7rem; color: var(--tree-wood); font-size: .8rem; user-select: none; }
+  .line::before { counter-increment: line; content: counter(line); text-align: right; display: inline-block; width: 1.35rem; margin-right: 1.7rem; color: var(--muted); font-size: .8rem; user-select: none; }
   .line b { font-weight: 690; color: var(--green); }
   .value { color: #99451f; }
   :global([data-theme=dark]) .value { color: #ebac83; }
@@ -216,13 +217,21 @@ const presets = [
   @media (max-width: 33rem) {
     .choices { width: 100%; gap: .35rem; }
     .choices button { padding-inline: .45rem; font-size: .84rem; }
-    .toolbar { padding: .5rem .7rem; }
+    .toolbar { position: relative; padding: .5rem .7rem; }
+    .toolbar :global(.copy-control) { position: static; }
+    .toolbar :global([role=status]:not(.visually-hidden)) {
+      top: calc(100% + .35rem);
+      right: .7rem;
+      max-width: calc(100% - 1.4rem);
+      transform: none;
+    }
     .toolbar > span { font-size: .8rem; }
     .actions button { padding: .5rem; font-size: .8rem; }
     .actions { gap: .1rem; }
     .controls { font-size: .8rem; gap: .15rem; }
     .controls > * { gap: .25rem; }
     pre { padding: 1rem .65rem; font-size: .83rem; }
+    .file:has(:global([role=status]:not(.visually-hidden))) pre { padding-top: 2.85rem; }
     .line::before { margin-right: .9rem; }
   }
   @media (max-width: 22rem) {

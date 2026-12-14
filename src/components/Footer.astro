@@ -11,7 +11,7 @@ const sections = [
     { label: 'Test results', href: docs('results/README.md') },
     { label: 'Contributing', href: repo + '/blob/main/CONTRIBUTING.md' },
   ] },
-  { label: 'Pipal', links: [
+  { label: 'Pipal', compact: true, links: [
     { label: 'Pipal AI', href: 'https://www.pipalai.org/' },
     { label: 'The Pipal Book', href: 'https://book.pipalai.org/' },
   ] }
@@ -24,7 +24,7 @@ const sections = [
         <Brand />
         <p>Your machine. Always on.</p>
       </div>
-      {sections.map(section => <div>
+      {sections.map(section => <div class:list={{ compact: section.compact }}>
         <h3>{section.label}</h3>
         {section.links.map(link => <a href={link.href}>{link.label}</a>)}
       </div>)}
@@ -46,6 +46,8 @@ const sections = [
   .bottom a:last-child { display: flex; gap: .5rem; align-items: center; flex-shrink: 0; }
   @media (max-width: 52rem) {
     .columns { grid-template-columns: 1.3fr 1fr; padding-block: 3rem; gap: 2rem 1rem; }
-    .signature { grid-column: 1 / -1; }
+    .signature, .compact { grid-column: 1 / -1; }
+    .compact { display: flex; align-items: baseline; flex-wrap: wrap; column-gap: 1rem; }
+    .compact h3 { margin-bottom: 0; }
   }
 </style>

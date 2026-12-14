@@ -69,4 +69,15 @@ const { target, label = 'Copy to clipboard', text } = Astro.props
     box-shadow: var(--shadow);
   }
   button:has(span) + [role=status]:not(.visually-hidden) { right: 0; top: -.25rem; transform: translateY(-100%); }
+  @media (max-width: 50rem) {
+    button { position: relative; }
+    button::after {
+      content: '';
+      position: absolute;
+      inset: 50% auto auto 50%;
+      width: max(100%, 44px);
+      height: max(100%, 44px);
+      translate: -50% -50%;
+    }
+  }
 </style>

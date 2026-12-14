@@ -13,11 +13,15 @@ const initial = 'plan'
     <div class="commands js-only" aria-label="Command examples" role="group">
       {examples.map(({ id, label }) => (
         <button type="button" aria-pressed={id === initial} aria-controls={`panel-${id}`} data-command={id}>
-          <code>{id}</code><span>{label}</span><Icon name="arrow" size={17} />
+          <code>{id}</code>
+          <span class="description">
+            <span>{label}</span>
+            <span class="description-weight" aria-hidden="true">{label}</span>
+          </span>
+          <Icon name="arrow" size={17} />
         </button>
       ))}
     </div>
-    <a class="text-link" href="/docs/reference/">CLI reference <Icon name="arrow" size={15} /></a>
   </div>
   <div class="demo" aria-live="polite">
     {examples.map(({ id, args, explanation, excerpt, output }) => (
@@ -53,6 +57,9 @@ const initial = 'plan'
       </div>
     ))}
   </div>
+  <div class="reference">
+    <a class="text-link" href="/docs/reference/">CLI reference <Icon name="arrow" size={15} /></a>
+  </div>
 </section>
 <script>
   const commands = document.querySelectorAll<HTMLButtonElement>('[data-command]')
@@ -79,11 +86,15 @@ const initial = 'plan'
   .workflow {
     display: grid;
     grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr);
-    gap: var(--panel-gap);
+    grid-template-rows: auto 1fr;
+    grid-template-areas: 'content demo' 'reference demo';
+    column-gap: var(--panel-gap);
     padding-top: clamp(3.5rem, 5.8vw, 6rem);
   }
+  .content { grid-area: content; }
+  .reference { grid-area: reference; }
   .intro { margin-block: 1.2rem 2rem; font: 400 1.08rem/1.65 var(--reading); }
-  .commands { border-top: 1px solid var(--edge); }
+  .commands { --active-weight: 610; border-top: 1px solid var(--edge); }
   .commands button {
     display: flex;
     align-items: center;
@@ -94,16 +105,20 @@ const initial = 'plan'
     font: 470 .95rem/1.45 var(--sans);
     color: var(--body);
   }
-  .commands span { flex: 1; }
+  /* Reserve the selected description's height in every row. */
+  .description { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr); }
+  .description > span { grid-area: 1 / 1; }
+  .description-weight { visibility: hidden; font-weight: var(--active-weight); }
   .commands code { width: 5.8rem; color: var(--green); font-weight: 580; font-size: .94rem; }
-  .commands button[aria-pressed=true] { font-weight: 610; color: var(--ink); }
-  .commands button[aria-pressed=true] code::before { content: '$ '; color: var(--tree-wood); }
+  .commands button[aria-pressed=true] { font-weight: var(--active-weight); color: var(--ink); }
+  .commands code::before { content: '$ ' / ''; color: var(--green); visibility: hidden; }
+  .commands button[aria-pressed=true] code::before { visibility: visible; }
   .commands button:hover { background: var(--wash); }
   .commands button[aria-pressed=false] :global(svg) { opacity: 0; }
   .text-link { margin-top: 1.55rem; font-size: .93rem; }
   /* All examples contribute to the same two rows so switching commands
      never shifts the terminal footer or the section below it. */
-  .demo { display: grid; grid-template-rows: 1fr auto; }
+  .demo { grid-area: demo; display: grid; grid-template-rows: 1fr auto; }
   .panel { display: grid; grid-area: 1 / 1 / -1; grid-template-rows: subgrid; min-width: 0; }
   .panel[inert] { visibility: hidden; }
   .terminal { display: flex; flex-direction: column; min-width: 0; }
@@ -128,6 +143,14 @@ const initial = 'plan'
     min-height: 3.15rem;
     font-size: .79rem;
   }
+  .terminal > .bar:first-child { position: relative; }
+  .bar :global(.copy-control) { position: static; }
+  .bar :global([role=status]:not(.visually-hidden)) {
+    top: calc(100% + .35rem);
+    right: .85rem;
+    transform: none;
+  }
+  .terminal:has(.bar :global([role=status]:not(.visually-hidden))) .session { padding-top: 3rem; }
   .lights { display: flex; gap: .45rem; }
   .lights i { width: .61rem; height: .61rem; border-radius: 50%; background: #77947e; }
   .lights i:nth-child(2) { background: #94ac84; }
@@ -156,17 +179,25 @@ const initial = 'plan'
     .commands { display: flex; flex-wrap: wrap; gap: .65rem 1.25rem; border: 0; }
     .commands button { width: auto; min-height: 2.8rem; padding: .5rem 0; border-color: transparent; }
     .commands button[aria-pressed=true] { border-bottom: 2px solid var(--deep); }
-    .commands button[aria-pressed=true] code::before { content: none; }
+    .commands code::before { content: none; }
     .commands button[aria-pressed=false] code { font-weight: 430; color: var(--muted); }
     .commands code { width: auto; font-size: .875rem; }
-    .commands span, .commands :global(svg) { display: none; }
+    .description, .commands :global(svg) { display: none; }
     .intro { margin-bottom: 1.1rem; }
     .content { display: contents; }
     .workflow { display: flex; flex-direction: column; gap: 0; }
     .demo { width: 100%; margin-top: 1.2rem; }
-    .text-link { order: 3; margin-top: .8rem; }
+    .text-link { display: flex; margin-top: .8rem; }
     .bar { padding-inline: 1.2rem .65rem; }
     .bottom { padding-inline: 1.2rem; font-size: .785rem; }
+    .bottom button { position: relative; }
+    .bottom button::after {
+      content: '';
+      position: absolute;
+      inset: 50% 0 auto;
+      height: 44px;
+      translate: 0 -50%;
+    }
   }
   @media (max-width: 26rem) {
     .commands { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0 .75rem; width: 100%; }

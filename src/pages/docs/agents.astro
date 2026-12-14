@@ -23,22 +23,26 @@ const sections = [
   <h2 id="setup">Set up a new server</h2>
   <p>Paste this into the agent you already use on your computer. Change the project and tools to fit your work. If Root is already installed, <a href="#health">start with a health check</a>.</p>
   <AgentPrompt id="setup" />
-  <p>The <a href={repo}>repository</a> gives your agent the setup instructions. It can suggest a configuration, explain which defaults to keep and build the installer locally. You don’t need to learn the CLI or write TOML to start.</p>
-  <p><strong>Root {version} is a pre-release.</strong> Building the installer takes Git, Go 1.27 or newer and a reviewed checkout. You choose the provider and create a <a href="/docs/platform/">fresh Ubuntu Server 26.04 LTS machine on amd64</a> with systemd.</p>
+  <p><strong>Root {version} is a pre-release.</strong> You can ask for a proposal before you rent a server.</p>
+  <ol>
+    <li><strong>Prepare locally.</strong> On your computer, your agent reuses your private machine repository or copies the <a href={personal}>personal starter</a>. It prepares the configuration, runs tests and builds the binary with Go 1.27 or newer. Preparation needs no SSH or credentials.</li>
+    <li><strong>Approve installation.</strong> Choose a <a href="/docs/platform/">fresh Ubuntu Server 26.04 LTS machine on amd64</a> with systemd. With your approval, your agent installs the verified binary and configuration, then reads the live plan.</li>
+    <li><strong>Review the plan.</strong> Check the account, SSH key counts, tools, network changes and file replacements. If you approve the plan, your agent applies it and verifies the result.</li>
+  </ol>
   <aside>
-    <strong>Start with a proposal.</strong> The <a href={repo + '/blob/main/AGENTS.md'}>public repository’s instructions</a> limit live work to read-only checks. For installation or changes, use your own instructions in a separate, authorized administration session. You can also <a href="/docs/get-started/">follow the installation steps yourself</a>.
+    <strong>Start with a proposal.</strong> The <a href={repo + '/blob/main/AGENTS.md'}>public repository’s instructions</a> limit live work to read-only checks. For installation or changes, use your own instructions in a separate, authorized administration session. You can also <a href="/docs/get-started/">install the stock build from its archive</a>.
   </aside>
 
   <h2 id="approval">Review and approve changes</h2>
-  <p>A question only authorizes inspection. Your agent can draft a setup before it connects. To see the exact changes for your server, first install Root there.</p>
+  <p>A question only authorizes inspection. Installation and applying the live plan each need your approval.</p>
   <ol>
     <li><strong>Choose the target.</strong> Verify the SSH host key independently, confirm root access by key and keep the provider’s rescue console available. Keep credentials and private keys out of chat.</li>
-    <li><strong>Authorize installation.</strong> Ask your agent to verify the archive checksum and show the installer preview and proposed settings. Approve installing Root and writing the configuration. Hold off on applying it.</li>
+    <li><strong>Authorize installation.</strong> With your approval, your agent <a href={personal + '#first-installation'}>copies the verified binary and configuration</a> to the chosen server. It compares both SHA-256 values with the local ones, verifies the installed files and reads the live plan.</li>
     <li><strong>Review the full plan.</strong> Ask what changes for your developer account, SSH, firewall and services, and which files would be replaced. If anything is unrelated, revise the settings and get a new plan.</li>
-    <li><strong>Approve that plan.</strong> For an automated apply, the agent passes the <a href="/docs/reference/#apply">original plan ID</a> back to Root. If the pending work has changed, Root refuses. Review the difference before deciding again.</li>
+    <li><strong>Approve that plan.</strong> For an automated apply, the agent passes the <a href="/docs/reference/#apply">original plan ID</a> back to Root. A different build, parsed configuration or set of pending changes can change the ID. If the ID no longer matches, Root refuses and you review a fresh plan.</li>
     <li><strong>Check the result.</strong> Ask for a fresh plan and status, including skipped checks and anything still waiting. Keep the original root session open while you <a href="/docs/get-started/#test-both-logins">test both logins</a> from a second terminal.</li>
   </ol>
-  <p>You handle <a href="/docs/daily-use/#tools">personal sign-ins and Git identity</a>. Root has no automatic rollback. Keep <a href="/docs/recovery/#backups">backups</a> of work you need to preserve.</p>
+  <p>You handle <a href="/docs/daily-use/#tools">personal sign-ins and Git identity</a>. To install Node.js from the seeded configuration, run <code>mise install</code> as the developer. Root has no automatic rollback. Keep <a href="/docs/recovery/#backups">backups</a> of work you need to preserve.</p>
 
   <h2 id="health">Check a running server</h2>
   <p>Name your server and use an authorized developer session. If you have several servers, point the agent at your <a href="#machines">private inventory</a>.</p>
@@ -57,10 +61,10 @@ const sections = [
   <p>To proceed, authorize that tool upgrade in an administration session. Ask the agent to repeat the preview afterwards and <a href="/docs/recovery/#upgrades">verify the version</a> in a developer session. Upgrades are separate from applying a setup plan.</p>
 
   <h2 id="machines">Manage several machines</h2>
-  <p>Copy the <a href={personal}>private repository starter</a> once and point your agent at your copy. In its <a href={repo + '/blob/main/examples/personal/AGENTS.md'}>AGENTS.md</a>, match each machine name to a verified SSH alias, installed binary and expected components. Keep keys and credentials outside Git.</p>
+  <p>Copy the <a href={personal}>private repository starter</a> once and point your agent at your copy. In its <a href={repo + '/blob/main/examples/personal/AGENTS.md'}>AGENTS.md</a>, match each machine name to a verified SSH alias, installed binary and expected components. Keep keys and credentials outside Git. To use your copy on another computer, <a href={personal + '#use-the-private-copy-on-another-computer'}>pin Root to a reviewed commit</a>.</p>
   <p>Try asking “Which operation reports free space on the server? Only inspect.” The agent can discover <code>workspace/space</code> from the <a href="/docs/reference/#operations">operation catalog</a>. Running it needs separate approval and a root session because Root records an attempt even for a report.</p>
   <p>For the example server, you create a <a href={personal + '#bind-the-server'}>machine claim</a> that pairs the build’s target name with the server’s system ID. If the claim fails, stop and check the destination and build. The standard build requires no claim.</p>
-  <aside><strong>What’s been tested?</strong> Root has run on a <a href="/docs/platform/#evidence">real server</a>. The <a href={docs('roadmap.md#working-today')}>starter’s tests</a> use simulated machines. The project hasn’t yet verified a complete live installation by an agent starting with just the repository link.</aside>
+  <aside><strong>What’s been tested?</strong> In a <a href={docs('results/2026-12-14-personal.md')}>recorded trial</a>, a fresh agent prepared the personal server build from a checkout and waited for separate installation and plan approvals. It applied the reviewed plan on a disposable amd64 VM, and the developer’s terminal survived logout. The project hasn’t yet verified a complete live installation by an agent starting with just the repository link.</aside>
 
   <h2 id="discourse">Build for Discourse</h2>
   <AgentPrompt id="discourse" />
