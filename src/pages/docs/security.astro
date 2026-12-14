@@ -89,6 +89,7 @@ ssh root@203.0.113.10 id -un`}
 
   <h2 id="operator">What stays with you</h2>
   <ul>
+    <li>Verify the destination before granting an agent access. The public checkout limits live tasks to inspection. Use a separate authorized session for <a href="/docs/agents/#approval">changes you approve</a>. Keep credentials, keys and sensitive command output out of chat.</li>
     <li>Protect the build machine, administrator keys and provider account. Root relies on all three. It cannot defend against a compromised administrator or provider.</li>
     <li>Keep private applications on loopback and use an <a href="/docs/daily-use/#preview">SSH tunnel</a> for previews. Verify network access from another machine after changing the firewall.</li>
     <li>Review <a href="/docs/recovery/#checks">health checks</a>, schedule reboots and <a href="/docs/recovery/#backups">test your own backups</a>. Apply provides no rollback.</li>

@@ -1,13 +1,14 @@
 ---
 import Guide from '../../layouts/Guide.astro'
 import Snippet from '../../components/Snippet.astro'
-import { clone, docs, repo } from '../../data/site'
+import { clone, docs } from '../../data/site'
+import { skill } from '../../data/agents'
 
 const sections = [
   { id: 'login', title: 'Your first login' },
   { id: 'tools', title: 'Set up your tools' },
   { id: 'project', title: 'Open a project' },
-  { id: 'agents', title: 'Ask an agent' },
+  { id: 'agents', title: 'Use the operator skill' },
   { id: 'sessions', title: 'Leave a shell running' },
   { id: 'preview', title: 'Preview a web app' },
   { id: 'containers', title: 'Use rootless Docker' },
@@ -109,16 +110,16 @@ nvim docs/cli.md`} />
   </section>
 
   <section>
-    <h2 id="agents">Ask an agent</h2>
-    <p>Inside the checkout, use <code>$pipal-root</code> in Codex or <code>/pipal-root</code> in Claude Code. The <a href={repo + '/blob/main/.agents/skills/pipal-root/SKILL.md'}>operator skill</a> guides the agent through the installed CLI on the server. The starter can install Codex. You install Claude Code separately.</p>
-    <p>Try asking “What would change if I applied this configuration?” or “Check for a Codex update without installing it.” For the second request, expect a preview with <code>pipal-root upgrade codex --latest</code>. The developer can inspect and preview. Changes and named operations need an explicit request and an authorized root session.</p>
+    <h2 id="agents">Use the operator skill</h2>
+    <p>Inside the checkout, use <code>$pipal-root</code> in Codex or <code>/pipal-root</code> in Claude Code. The <a href={skill}>operator skill</a> guides the agent through the installed CLI on the server. The starter can install Codex. You install Claude Code separately.</p>
+    <p>Try asking “What would change if I applied this configuration?” or “Check for a Codex update without installing it.” For the second request, expect a preview with <code>pipal-root upgrade codex --latest</code>. The public checkout limits live work to inspection. Use <a href="/docs/agents/#approval">your own operator instructions</a> and an authorized administration session for approved changes.</p>
     <h3>Use the skill in other projects</h3>
     <p>From the root of the trusted checkout on Ubuntu, link the skill for the agent you use. The links follow edits and branch changes. If a destination exists, inspect it before proceeding.</p>
     <Snippet label="Server · developer · Codex" copyLabel="Copy Codex skill setup" code={`mkdir -p ~/.agents/skills &&
 ln -sT "$PWD/.agents/skills/pipal-root" ~/.agents/skills/pipal-root`} />
     <Snippet label="Server · developer · Claude Code" copyLabel="Copy Claude Code skill setup" code={`mkdir -p ~/.claude/skills &&
 ln -sT "$PWD/.agents/skills/pipal-root" ~/.claude/skills/pipal-root`} />
-    <p>Open a fresh session in the other project. For a custom build, follow its operator instructions and use its installed command to <a href="/docs/reference/#run">discover operations</a>.</p>
+    <p>Open a fresh session in the other project. For a custom build, follow its operator instructions and use its installed command to <a href="/docs/reference/#operations">discover operations</a>.</p>
   </section>
 
   <section>

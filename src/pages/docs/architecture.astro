@@ -200,7 +200,7 @@ const codeMap = [
     <ol>
       <li><strong>Take the lock.</strong> Root checks the log path and prepares the state directory. Apply, confirmed upgrades and named operations share this lock. A second attempt exits immediately with code 4.</li>
       <li><strong>Inspect in order.</strong> The engine prints the plan and keeps each pending resource in memory. For owned files it remembers whether the plan allowed a replacement.</li>
-      <li><strong>Confirm pending work.</strong> Declining stops the command before it opens a log. The state directory and lock file can remain on disk.</li>
+      <li><strong>Confirm pending work.</strong> For an <a href="/docs/reference/#apply">automated apply with a plan ID</a>, Root compares the ID of the new plan with the reviewed one. A mismatch or a declined interactive prompt stops the command before it opens a log. The state directory and lock file can remain on disk.</li>
       <li><strong>Open a command log.</strong> Root prints the path. Even an apply with no pending work opens a fresh log.</li>
       <li><strong>Recheck each item.</strong> Skip anything that’s already present. Apply each remaining change in order and stop on the first error.</li>
       <li><strong>Close the log and release the lock.</strong> On success the full report prints next steps for the developer and administrator. <a href="/docs/reference/#compact">Compact output</a> keeps only the SSH login reminder when enabled.</li>

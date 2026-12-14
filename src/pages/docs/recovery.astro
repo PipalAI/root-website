@@ -23,6 +23,7 @@ const sections = [
 >
   <section>
     <h2 id="checks">Routine checks</h2>
+    <p>You can <a href="/docs/agents/#health">ask your agent for a read-only check</a> in a developer session. Ask it to distinguish a failed check from one it couldn’t run.</p>
     <p>
       Pipal Root inspects the machine when you run a command. Use a root SSH
       session for the full set of checks. Doctor needs root access to inspect
@@ -44,6 +45,8 @@ systemctl --failed`} />
       <dd>Apply will skip this item. It may already match, or Pipal Root may have preserved an existing installation or left a manual step to you.</dd>
       <dt><code>pending</code></dt>
       <dd>Review the proposed change with <code>pipal-root plan</code>. Check its effects on access and existing data before approving it.</dd>
+      <dt><code>waiting</code></dt>
+      <dd>A prerequisite needs a separate step. Check the reason even on exit 0. Once the prerequisite is in place, inspect the new plan before approving changes.</dd>
       <dt><code>attention</code></dt>
       <dd>A script check may be unavailable or unhealthy, or the last attempt may have failed or stopped early. Investigate before repeating the operation. A successful <a href="/docs/reference/#run">named run</a> clears the earlier failed attempt.</dd>
     </dl>
@@ -201,6 +204,8 @@ pipal-root status --exit-code`} />
         <tr><td>4</td><td>Another command holds the lock</td><td>Wait for the active apply, confirmed upgrade or named run to finish, then retry.</td></tr>
         <tr><td>1</td><td>Root session or installed executable required</td><td>Use a root SSH login and the executable installed by <code>install.sh</code>. Check <a href="/docs/get-started/">installation</a> if running from a checkout.</td></tr>
         <tr><td>1</td><td>Untrusted configuration</td><td>Inspect the named path and its parents. The configuration path needs root ownership and must prevent group and world writes.</td></tr>
+        <tr><td>1</td><td>Plan ID mismatch</td><td>Compare a <a href="/docs/reference/#apply">fresh root plan</a> with the approved one. Keep the guard and ask for a new review.</td></tr>
+        <tr><td>1</td><td>Machine claim refused</td><td>Stop and verify the destination, build and owner’s inventory. Never bypass a refusal with a different build.</td></tr>
         <tr><td>1</td><td>Proposed home occupied</td><td>Inspect the existing files before making changes. Choose another account name or preserve the directory elsewhere.</td></tr>
         <tr><td>1</td><td>Apt or dpkg failed</td><td>Read Apt’s <code>E:</code> lines. Check sources, connectivity, package locks and the output of <code>dpkg --audit</code> before retrying.</td></tr>
       </tbody>

@@ -6,12 +6,12 @@ import { version, repo } from '../data/site'
 <section class="hero" aria-labelledby="hero-heading">
   <div class="wrap">
     <div class="opening">
-      <p class="eyebrow">Open-source server setup</p>
+      <p class="eyebrow">Agent-first development servers</p>
       <h1 id="hero-heading">Your machine.<br /><em>Always on.</em></h1>
-      <p class="lede">Pipal Root turns a fresh Ubuntu 26.04 server into your personal development machine. Review the setup before you apply it. Connect from any laptop over SSH.</p>
+      <p class="lede">Point your AI agent at <a href={repo}>Pipal Root</a>. Tell it what you want on your Ubuntu development server. It can handle setup, health checks and tool upgrades. You review and approve changes.</p>
       <div class="actions">
-        <a class="button primary" href="/docs/get-started/">Get started <Icon name="arrow" size={19} /></a>
-        <a class="button" href="/docs/"><Icon name="book" size={19} /> Read the docs</a>
+        <a class="button primary" href="/docs/agents/">Get started with an agent <Icon name="arrow" size={19} /></a>
+        <a class="button" href="#cli"><Icon name="terminal" size={19} /> Explore the CLI</a>
       </div>
       <p class="specs">
         <a href="/docs/platform/#evidence"><span class="dot"></span>v{version} <span>Pre-release</span></a>
@@ -23,7 +23,7 @@ import { version, repo } from '../data/site'
 </section>
 <style>
   .hero { --scale: 1; overflow: clip; }
-  .opening { position: relative; z-index: 1; width: 55%; padding-block: clamp(3rem,4vw,4rem) 2.6rem; }
+  .opening { container-type: inline-size; position: relative; z-index: 1; width: 55%; padding-block: clamp(3rem,4vw,4rem) 2.6rem; }
   h1 {
     font-size: clamp(3rem, 6.8vw, 6.25rem);
     line-height: 1.01;
@@ -38,6 +38,8 @@ import { version, repo } from '../data/site'
     letter-spacing: -.016em;
     max-width: 33.7rem;
   }
+  .lede a { color: var(--green); text-decoration: underline; text-underline-offset: .18em; text-decoration-thickness: 1px; }
+  .lede a:hover { text-decoration-thickness: 2px; }
   .actions, .specs, .specs a { display: flex; align-items: center; }
   .actions { gap: .85rem; flex-wrap: wrap; }
   .actions a:last-child { background: var(--surface); }
@@ -53,7 +55,6 @@ import { version, repo } from '../data/site'
   @media (max-width: 56rem) {
     .hero { --scale: .86; }
     .opening { padding-block: 3rem; }
-    .actions .button { font-size: .925rem; padding-inline: 1rem; }
   }
   @media (max-width: 48rem) {
     .hero { --scale: .64; }
@@ -62,13 +63,30 @@ import { version, repo } from '../data/site'
     .lede { margin-block: 1.2rem 1.4rem; max-width: 34rem; font-size: 1.05rem; }
     .specs { margin-top: 1rem; }
   }
-  @media (max-width: 26rem) {
-    .hero { --scale: .57; }
-    .actions { gap: .6rem; }
-    .actions .button { padding-inline: .85rem; font-size: .875rem; gap: .45rem; }
+  @media (max-width: 26rem) { .hero { --scale: .57; } }
+  @container (max-width: 29.5rem) {
+    .actions .button { font-size: .925rem; padding-inline: 1rem; }
   }
-  @media (max-width: 22rem) {
-    .actions .button { padding-inline: .6rem; font-size: .8125rem; }
-    .specs a:first-child span:last-child { display: none; }
+  @container (max-width: 26.5rem) {
+    .actions { gap: .65rem 1rem; }
+    .actions a:last-child { background: none; border-color: transparent; color: var(--green); padding-inline: 0; }
+    .actions a:last-child:hover { text-decoration: underline; text-underline-offset: .2em; }
+  }
+  @container (max-width: 24.5rem) {
+    .actions { column-gap: .8rem; }
+    .actions .button { font-size: .875rem; gap: .45rem; }
+    .actions .primary { padding-inline: .85rem; }
+    .actions a:last-child :global(svg) { display: none; }
+  }
+  @container (max-width: 21rem) {
+    .actions .primary :global(svg) { display: none; }
+  }
+  @container (max-width: 19rem) {
+    .eyebrow::before { display: none; }
+    .actions { gap: .4rem; }
+    .actions .button { font-size: .8125rem; }
+    .actions .primary { padding-inline: .65rem; }
+    .specs, .specs a:first-child, .specs a:first-child span:last-child { font-size: .76rem; }
+    .specs a + a::before { margin-inline: .6rem .15rem; }
   }
 </style>

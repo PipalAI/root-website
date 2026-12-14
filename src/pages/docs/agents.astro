@@ -1,0 +1,68 @@
+---
+import Guide from '../../layouts/Guide.astro'
+import AgentPrompt from '../../components/AgentPrompt.astro'
+import { docs, repo, version } from '../../data/site'
+import { personal, requests, skill } from '../../data/agents'
+
+const sections = [
+  { id: 'setup', title: requests.setup.task },
+  { id: 'approval', title: 'Review and approve changes' },
+  { id: 'health', title: 'Check a running server' },
+  { id: 'upgrade', title: 'Upgrade a tool' },
+  { id: 'machines', title: 'Manage several machines' },
+  { id: 'discourse', title: requests.discourse.task },
+]
+---
+<Guide
+  title="Start with an agent"
+  category="Getting started"
+  description="Tell Codex or Claude Code what you want on your development server. Pipal Root gives your agent a way to inspect the machine, propose changes and verify the result."
+  sections={sections}
+  next={{ href: '/docs/daily-use/', title: 'Daily development' }}
+>
+  <h2 id="setup">Set up a new server</h2>
+  <p>Paste this into the agent you already use on your computer. Change the project and tools to fit your work. If Root is already installed, <a href="#health">start with a health check</a>.</p>
+  <AgentPrompt id="setup" />
+  <p>The <a href={repo}>repository</a> gives your agent the setup instructions. It can suggest a configuration, explain which defaults to keep and build the installer locally. You don’t need to learn the CLI or write TOML to start.</p>
+  <p><strong>Root {version} is a pre-release.</strong> Building the installer takes Git, Go 1.27 or newer and a reviewed checkout. You choose the provider and create a <a href="/docs/platform/">fresh Ubuntu Server 26.04 LTS machine on amd64</a> with systemd.</p>
+  <aside>
+    <strong>Start with a proposal.</strong> The <a href={repo + '/blob/main/AGENTS.md'}>public repository’s instructions</a> limit live work to read-only checks. For installation or changes, use your own instructions in a separate, authorized administration session. You can also <a href="/docs/get-started/">follow the installation steps yourself</a>.
+  </aside>
+
+  <h2 id="approval">Review and approve changes</h2>
+  <p>A question only authorizes inspection. Your agent can draft a setup before it connects. To see the exact changes for your server, first install Root there.</p>
+  <ol>
+    <li><strong>Choose the target.</strong> Verify the SSH host key independently, confirm root access by key and keep the provider’s rescue console available. Keep credentials and private keys out of chat.</li>
+    <li><strong>Authorize installation.</strong> Ask your agent to verify the archive checksum and show the installer preview and proposed settings. Approve installing Root and writing the configuration. Hold off on applying it.</li>
+    <li><strong>Review the full plan.</strong> Ask what changes for your developer account, SSH, firewall and services, and which files would be replaced. If anything is unrelated, revise the settings and get a new plan.</li>
+    <li><strong>Approve that plan.</strong> For an automated apply, the agent passes the <a href="/docs/reference/#apply">original plan ID</a> back to Root. If the pending work has changed, Root refuses. Review the difference before deciding again.</li>
+    <li><strong>Check the result.</strong> Ask for a fresh plan and status, including skipped checks and anything still waiting. Keep the original root session open while you <a href="/docs/get-started/#test-both-logins">test both logins</a> from a second terminal.</li>
+  </ol>
+  <p>You handle <a href="/docs/daily-use/#tools">personal sign-ins and Git identity</a>. Root has no automatic rollback. Keep <a href="/docs/recovery/#backups">backups</a> of work you need to preserve.</p>
+
+  <h2 id="health">Check a running server</h2>
+  <p>Name your server and use an authorized developer session. If you have several servers, point the agent at your <a href="#machines">private inventory</a>.</p>
+  <AgentPrompt id="health" />
+  <p>In the checkout, invoke the <a href={skill}>operator skill</a> with <code>$pipal-root</code> in Codex or <code>/pipal-root</code> in Claude Code. You can also <a href="/docs/daily-use/#agents">use the skill from another project</a>. A checkout on your laptop doesn’t identify a server.</p>
+  <p>The agent checks the destination, login and installed binary’s version before it reads <a href="/docs/reference/#json">structured reports</a>. It should stop if the build is missing or unexpected. For each machine, ask for three things.</p>
+  <ul>
+    <li><strong>Host health.</strong> Does Ubuntu want a reboot? Is disk space low? The developer may be unable to verify root’s SSH policy or the developer’s sudo permissions.</li>
+    <li><strong>Configuration and history.</strong> What differs from the plan? A machine can match its configuration and still have an unhealthy service check or a failed operation on record.</li>
+    <li><strong>Next steps.</strong> Which checks were unavailable? What needs a decision, a credential or a separate request to fix?</li>
+  </ul>
+
+  <h2 id="upgrade">Upgrade a tool</h2>
+  <AgentPrompt id="upgrade" />
+  <p>The developer can preview one installed tool at a time. Ask for the latest stable release instead if you want the agent to check the publisher. Each <a href="/docs/reference/#upgrade">latest release lookup</a> can return a different version.</p>
+  <p>To proceed, authorize that tool upgrade in an administration session. Ask the agent to repeat the preview afterwards and <a href="/docs/recovery/#upgrades">verify the version</a> in a developer session. Upgrades are separate from applying a setup plan.</p>
+
+  <h2 id="machines">Manage several machines</h2>
+  <p>Copy the <a href={personal}>private repository starter</a> once and point your agent at your copy. In its <a href={repo + '/blob/main/examples/personal/AGENTS.md'}>AGENTS.md</a>, match each machine name to a verified SSH alias, installed binary and expected components. Keep keys and credentials outside Git.</p>
+  <p>Try asking “Which operation reports free space on the server? Only inspect.” The agent can discover <code>workspace/space</code> from the <a href="/docs/reference/#operations">operation catalog</a>. Running it needs separate approval and a root session because Root records an attempt even for a report.</p>
+  <p>For the example server, you create a <a href={personal + '#bind-the-server'}>machine claim</a> that pairs the build’s target name with the server’s system ID. If the claim fails, stop and check the destination and build. The standard build requires no claim.</p>
+  <aside><strong>What’s been tested?</strong> Root has run on a <a href="/docs/platform/#evidence">real server</a>. The <a href={docs('roadmap.md#working-today')}>starter’s tests</a> use simulated machines. The project hasn’t yet verified a complete live installation by an agent starting with just the repository link.</aside>
+
+  <h2 id="discourse">Build for Discourse</h2>
+  <AgentPrompt id="discourse" />
+  <p>For a project with its own setup, your agent can test a custom build before connecting to a server. The <a href="/docs/recipes/">Discourse example</a> adds a systemd user manager, rootless Docker setup and the dv CLI. The standard build doesn’t include these recipes. Review their scripts and the target separately before deployment.</p>
+</Guide>

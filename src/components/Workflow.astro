@@ -5,11 +5,11 @@ import { examples } from '../data/commands'
 
 const initial = 'plan'
 ---
-<section class="wrap section workflow" id="how-it-works" aria-labelledby="how-heading">
+<section class="wrap section workflow" id="cli" aria-labelledby="cli-heading">
   <div class="content">
-    <p class="eyebrow">How it works</p>
-    <h2 id="how-heading">Plan before you <em>apply.</em></h2>
-    <p class="intro">Describe your server in one TOML file. Walk through first setup, health checks and a tool upgrade.</p>
+    <p class="eyebrow">Explore the CLI</p>
+    <h2 id="cli-heading">Plan before you <em>apply.</em></h2>
+    <p class="intro">Your agent uses the same CLI you can run yourself. Explore a sample session or <a href="/docs/get-started/">install Root from source</a>.</p>
     <div class="commands js-only" aria-label="Command examples" role="group">
       {examples.map(({ id, label }) => (
         <button type="button" aria-pressed={id === initial} aria-controls={`panel-${id}`} data-command={id}>
@@ -143,7 +143,7 @@ const initial = 'plan'
   .bar button { display: flex; align-items: center; gap: .45rem; padding-block: .6rem; color: var(--console-text); }
   .bar button:hover { color: var(--console-accent); }
   .explanation { font-size: .95rem; margin-top: 1.2rem; }
-  .explanation a { color: var(--green); text-decoration: underline; text-underline-offset: .2em; }
+  .intro a, .explanation a { color: var(--green); text-decoration: underline; text-underline-offset: .2em; }
   dialog { width: min(92vw, 50rem); padding: 0; overflow: visible; max-height: 85dvh; }
   dialog::backdrop { background: #101c16ae; }
   dialog pre { overflow: auto; max-height: calc(85dvh - 4rem); padding: 1.6rem; font-size: .875rem; }

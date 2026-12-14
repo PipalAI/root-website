@@ -1,6 +1,7 @@
 ---
 import Base from '../layouts/Base.astro'
 import Hero from '../components/Hero.astro'
+import AgentExamples from '../components/AgentExamples.astro'
 import Session from '../components/Session.astro'
 import Questions from '../components/Questions.astro'
 import Workflow from '../components/Workflow.astro'
@@ -8,11 +9,12 @@ import Included from '../components/Included.astro'
 import Configuration from '../components/Configuration.astro'
 import Start from '../components/Start.astro'
 ---
-<Base title="Pipal Root · Your machine. Always on." description="Turn a fresh Ubuntu server into a personal development machine with Pipal Root. Preview every change, build your TOML configuration and get started from source.">
+<Base title="Pipal Root · Your machine. Always on." description="Pipal Root is an agent-first way to set up and run your own Ubuntu development server. Ask your AI agent to check its health, plan changes and upgrade tools.">
   <Hero />
+  <AgentExamples />
   <Session />
-  <div class="tinted"><Workflow /></div>
   <Included />
+  <div class="tinted"><Workflow /></div>
   <Configuration />
   <Questions />
   <Start />

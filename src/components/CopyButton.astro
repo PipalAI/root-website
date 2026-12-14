@@ -1,13 +1,14 @@
 ---
 import Icon from './Icon.astro'
 
-interface Props { target: string; label?: string }
-const { target, label = 'Copy to clipboard' } = Astro.props
+interface Props { target: string; label?: string; text?: string }
+const { target, label = 'Copy to clipboard', text } = Astro.props
 ---
 <span class="copy-control js-only">
   <button type="button" data-copy-target={target} aria-label={label} title={label}>
     <Icon name="copy" class="copy-icon" size={17} />
     <Icon name="check" class="check-icon" size={18} />
+    {text && <span>{text}</span>}
   </button>
   <span class="visually-hidden" role="status"></span>
 </span>
@@ -45,6 +46,7 @@ const { target, label = 'Copy to clipboard' } = Astro.props
 <style>
   .copy-control { display: inline-flex; position: relative; flex: none; }
   button { display: grid; width: 2.35rem; height: 2.35rem; place-items: center; border-radius: .45rem; color: inherit; }
+  button:has(span) { display: flex; gap: .45rem; width: auto; padding-inline: .6rem; font: 560 .85rem/1.35 var(--sans); }
   button:hover { background: color-mix(in srgb, currentColor 12%, transparent); }
   button:focus-visible { outline: 2px solid currentColor; outline-offset: 0; }
   button :global(.check-icon), button[data-state=copied] :global(.copy-icon) { display: none; }
@@ -66,4 +68,5 @@ const { target, label = 'Copy to clipboard' } = Astro.props
     border-radius: .4rem;
     box-shadow: var(--shadow);
   }
+  button:has(span) + [role=status]:not(.visually-hidden) { right: 0; top: -.25rem; transform: translateY(-100%); }
 </style>

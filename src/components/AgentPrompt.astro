@@ -1,0 +1,30 @@
+---
+import CopyButton from './CopyButton.astro'
+import { requests, type RequestId } from '../data/agents'
+
+interface Props { id: RequestId }
+const { id } = Astro.props
+const { task, prompt } = requests[id]
+---
+<div class="request">
+  <div class="bar">
+    <strong>You</strong>
+    <CopyButton target={`prompt-${id}`} label={`Copy prompt to ${task[0].toLowerCase() + task.slice(1)}`} text="Copy prompt" />
+  </div>
+  <p id={`prompt-${id}`}>{prompt}</p>
+</div>
+<style>
+  .request {
+    border-radius: .85rem .85rem .15rem .85rem;
+    background: var(--wash);
+    color: var(--green);
+    padding: .8rem 1.55rem 1.4rem;
+  }
+  .bar { display: flex; justify-content: space-between; align-items: center; margin-right: -.6rem; min-height: 2.35rem; }
+  .bar strong { color: var(--green); font: 630 .9rem/1.4 var(--sans); }
+  .request p { margin: .35rem 0 0; color: var(--ink); font: 430 1.04rem/1.65 var(--sans); overflow-wrap: anywhere; }
+  @media (max-width: 38rem) {
+    .request { padding: .55rem 1.1rem 1.1rem; }
+    .request p { font-size: .96rem; }
+  }
+</style>

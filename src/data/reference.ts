@@ -12,12 +12,14 @@ export const commands = [
   { id: 'status', user: 'Developer or root', task: 'Check the result and any compiled scripts.' },
   { id: 'doctor', user: 'Anyone', task: 'Check the health of the host.' },
   { id: 'secret', user: 'Root', task: 'Store or rotate a named secret.' },
+  { id: 'operations', user: 'Anyone', task: 'Discover compiled operations without running them.' },
   { id: 'run', user: 'Root', task: 'Invoke an operation in a custom build.' },
 ]
 
 export const sections = [
   { id: 'commands', title: 'Commands' },
   ...commands.map(({ id }) => ({ id, title: id })),
+  { id: 'json', title: 'JSON reports' },
   { id: 'compact', title: 'Compact reports' },
   { id: 'configuration', title: 'TOML configuration' },
   { id: 'options', title: 'Options' },
@@ -59,9 +61,11 @@ export const options = [
   ['--config PATH', 'doctor, plan, apply, upgrade, status, secret, run', 'Read a different TOML file for this invocation.'],
   ['--developer NAME', 'init', 'Set the developer name in the starter.'],
   ['--print', 'init', 'Print the starter to standard output without creating a file.'],
+  ['--json', 'doctor, plan, status, operations', 'Write one structured report to standard output. Incompatible with --compact.'],
   ['--compact', 'doctor, plan, apply, status', 'Hide passing checks and present resources. Shorten apply progress and next steps.'],
   ['--exit-code', 'plan, status', 'Return 10 for pending changes. Status also counts scripts needing attention.'],
   ['--yes', 'apply, upgrade', 'Approve apply without a prompt or execute the selected tool upgrade.'],
+  ['--expect-plan ID', 'apply --yes', 'Require the pending plan to match the ID from the reviewed root report.'],
   ['--latest', 'upgrade', 'Look up the stable release and SHA-256 from the publisher.'],
   ['--allow-experimental-platform', 'All commands', 'Opt in to Ubuntu 26.04 on arm64 for this command.'],
   ['--no-color', 'All commands', 'Disable terminal colors. Setting NO_COLOR (even empty) or TERM=dumb also works. Redirected streams and logs stay plain.'],
@@ -71,6 +75,7 @@ export const options = [
 export const files = [
   ['/usr/local/bin/pipal-root', 'The installer links this command to /opt/pipal-root/current/bin/pipal-root.'],
   ['/etc/pipal-root/config.toml', 'The default configuration. Root creates it with mode 0644.'],
+  ['/etc/pipal-root-machine', 'Owner-provisioned claim for a bound custom build. Stock Root needs no claim.'],
   ['/etc/pipal-root/secrets/NAME', 'One root-owned file per secret, mode 0600.'],
   ['/var/lib/pipal-root/', 'Root-owned directory for the lock, logs and last attempts, mode 0755.'],
   ['/var/lib/pipal-root/lock', 'The lock shared by apply, confirmed upgrades and run, mode 0600.'],
@@ -79,7 +84,7 @@ export const files = [
 ]
 
 export const exitCodes = [
-  ['0', 'The command completed. A successful inspection can still have pending items.'],
+  ['0', 'The command completed. Check for waiting items even with --exit-code. Plain plan and status can also have pending items.'],
   ['1', 'A check failed, inspection stopped, access was refused, confirmation was declined or a change failed. Read the diagnostic and check the log if Root printed a path.'],
   ['2', 'Check the arguments, configuration or input. For a named secret, verify the name and input length.'],
   ['3', 'The platform is unsupported or a command that writes to the host cannot find systemd as PID 1.'],

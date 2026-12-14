@@ -12,17 +12,20 @@ for (const path of ['/', '/docs/get-started/']) {
   })
 }
 
-test('Get started opens the installation guide', async ({ page }) => {
+test('Explore the CLI leads to command examples and the manual installation guide', async ({ page }) => {
   await page.goto('/')
   await expect(page.getByRole('link', { name: 'Pipal Root on GitHub' })).toHaveAttribute('href', 'https://github.com/PipalAI/root')
-  await page.getByRole('link', { name: /get started/i }).first().click()
+  await page.getByRole('link', { name: 'Explore the CLI' }).click()
+  await expect(page).toHaveURL('/#cli')
+  await expect(page.locator('#panel-plan')).toBeInViewport()
+  await page.locator('#cli').getByRole('link', { name: 'install Root from source' }).click()
   await expect(page).toHaveURL('/docs/get-started/')
   await expect(page.locator('#command-1-1')).toHaveText('git clone https://github.com/PipalAI/root.git pipal-root && cd pipal-root')
   await expect(page.getByText('go run ./packaging/build-release.go -out dist')).toBeVisible()
 })
 
 test('apply shows the full plan once before the illustrated confirmation and progress', async ({ page }) => {
-  await page.goto('/#how-it-works')
+  await page.goto('/#cli')
   const plan = await page.locator('#transcript-plan pre').textContent()
   await page.locator('[data-command=apply]').click()
   await page.locator('[data-show=apply]').click()
@@ -33,7 +36,7 @@ test('apply shows the full plan once before the illustrated confirmation and pro
 
 test('the upgrade example copies only the preview and shows the verified target', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write'])
-  await page.goto('/#how-it-works')
+  await page.goto('/#cli')
   await page.locator('[data-command=upgrade]').click()
   await page.getByRole('button', { name: 'Copy upgrade command' }).click()
   await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe('pipal-root upgrade codex')
@@ -149,10 +152,10 @@ test('the navigation works with the keyboard', async ({ page }) => {
   const summary = page.locator('summary').filter({ hasText: 'Docs' })
   await summary.press('Enter')
   await page.keyboard.press('Tab')
-  const guide = page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'Get started' })
+  const guide = page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'Start with an agent' })
   await expect(guide).toBeFocused()
   await guide.press('Enter')
-  await expect(page).toHaveURL('/docs/get-started/')
+  await expect(page).toHaveURL('/docs/agents/')
 })
 
 test('the built-in components can be explored one at a time', async ({ page }) => {

@@ -1,6 +1,8 @@
 # Pipal Root website
 
-A static Astro site for [Pipal Root](https://github.com/PipalAI/root). The homepage shows an SSH session across a disconnect, walks through setup and a Workbench upgrade preview, and builds a downloadable TOML file. It introduces the five built-in components and optional recipes for custom builds.
+A static Astro site for [Pipal Root](https://github.com/PipalAI/root). The homepage starts with four requests to give a coding agent. Visitors can copy a prompt for setup, health checks, a tool upgrade or a Discourse build. The examples use the same text as the [agent guide](src/pages/docs/agents.astro). The site never connects to a server or calls an agent.
+
+The CLI walkthrough, full transcripts and TOML builder remain available for people who want to inspect or run each step themselves.
 
 The opening illustration shows a peepal tree growing from one server. Its leaves sway and its roots spread using CSS. It works without JavaScript and stays still when reduced motion is enabled.
 
@@ -8,10 +10,11 @@ The TOML builder supports Starter, Terminal only and Keep host settings. These p
 
 ## Handbook
 
-The [guide index](src/pages/docs/index.astro) groups nine guides by task. Each guide lives under `/docs/`, such as [Choose a server](https://root.pipalai.org/docs/platform/). [Cloudflare redirects](public/_redirects) keep old bookmarks working.
+The [guide index](src/pages/docs/index.astro) groups ten guides by task. Each guide lives under `/docs/`, such as [Choose a server](https://root.pipalai.org/docs/platform/). [Cloudflare redirects](public/_redirects) keep old bookmarks working.
 
-- [Choose a server](src/pages/docs/platform.astro) and [Get started](src/pages/docs/get-started.astro) cover pre-release installation on Ubuntu Server 26.04 LTS.
-- [Daily development](src/pages/docs/daily-use.astro) and [CLI and configuration](src/pages/docs/reference.astro) cover sessions, private previews, rootless Docker, the operator skill, compact reports and named operations.
+- [Start with an agent](src/pages/docs/agents.astro) covers the first request, access and approvals, health reports, upgrades and the private repository starter.
+- [Choose a server](src/pages/docs/platform.astro) and [Install from source](src/pages/docs/get-started.astro) cover manual pre-release installation on Ubuntu Server 26.04 LTS.
+- [Daily development](src/pages/docs/daily-use.astro) and [CLI and configuration](src/pages/docs/reference.astro) cover sessions, private previews, rootless Docker, the operator skill, JSON and compact reports, plan IDs and named operations.
 - [Security and trust](src/pages/docs/security.astro) and [Operations and recovery](src/pages/docs/recovery.astro) cover permissions, tool upgrades, failures, backup planning and restarts.
 - [Inside the engine](src/pages/docs/architecture.astro) and [Build on Root](src/pages/docs/extend.astro) trace a resource and build a custom Go component.
 - [Recipes for Discourse](src/pages/docs/recipes.astro) combines the systemd user manager, rootless Docker and dv recipes in a separate Go build.
@@ -38,7 +41,7 @@ pnpm exec playwright install chromium
 pnpm test
 ```
 
-The browser tests use Python 3 to serve the built `dist/` directory on loopback port 4359. They cover desktop and phone layouts, every internal link and guide heading, search and keyboard navigation, the installation guide, command examples, custom build names, recipe discovery, session copying, theme preference, inspection without JavaScript, component details and TOML export.
+The browser tests use Python 3 to serve the built `dist/` directory on loopback port 4359. They cover desktop and phone layouts, every internal link and guide heading, search and keyboard navigation, prompt selection and copying, the installation guide, command examples, custom build names, recipe discovery, session copying, theme preference, inspection without JavaScript, component details and TOML export.
 
 With the development server running, `node scripts/preview.mjs` writes screenshots to `test-results/previews/`. Add `--reference` to capture the [main Pipal site](https://www.pipalai.org/).
 
@@ -62,9 +65,10 @@ Astro defaults to `https://root.pipalai.org` for canonical links and social meta
 
 ## Keeping the site in sync
 
-The site builds independently of the Go repository. The current handbook follows [PipalAI/root at 3f5ce36](https://github.com/PipalAI/root/tree/3f5ce361e43ba1bb7c3c8910061d3e41df83df0d). The command and local checkout directory are still named `pipal-root`.
+The site builds independently of the Go repository. The current handbook follows [PipalAI/root at 137b0ff](https://github.com/PipalAI/root/tree/137b0ff9cb5182311b21020d520d552ad3c491dd). The command and local checkout directory are still named `pipal-root`.
 
 - Update `src/data/site.ts` and `src/data/guide.ts` with the release version and the setup steps in the project README.
+- Check the prompts and illustrative replies in `src/data/agents.ts` against the [operator skill](https://github.com/PipalAI/root/blob/main/.agents/skills/pipal-root/SKILL.md) and [private starter](https://github.com/PipalAI/root/tree/main/examples/personal). Keep live inspections from the public checkout read-only. The Codex example uses the versions in `src/data/cli/upgrade-codex.txt`.
 - Compare `src/data/config.ts` with `examples/minimal.toml` and `docs/cli.md`. All configuration updates, validation and downloads run in the browser.
 - Copy the five `fresh-cloud-*.txt` files from `internal/cli/testdata/` to `src/data/cli/`. As in [the transcript test](https://github.com/PipalAI/root/blob/main/internal/cli/transcript_test.go), the apply output follows the full plan. The site adds an illustrative confirmation prompt between them. The clean plan represents stock status after setup.
 - `src/data/cli/upgrade-codex.txt` is a separate preview captured with `testsupport.Run` on a fake amd64 Workbench host with Codex enabled and the older launcher from [the upgrade test](https://github.com/PipalAI/root/blob/main/internal/cli/upgrade_test.go). It targets the compiled pin. No command runs on a visitor’s machine.

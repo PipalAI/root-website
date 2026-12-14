@@ -128,6 +128,10 @@ test('search distinguishes upgrade, operation help, operator instructions and re
     ['--latest', '/docs/reference/#options'],
     ['run --help', '/docs/reference/#run'],
     ['operator skill', '/docs/daily-use/#agents'],
+    ['--json', '/docs/reference/#options'],
+    ['--expect-plan', '/docs/reference/#options'],
+    ['operations', '/docs/reference/#operations'],
+    ['manage several machines', '/docs/agents/#machines'],
     ['rootless-docker/setup', '/docs/recipes/#plan'],
   ]) {
     await search.getByRole('searchbox').fill(query)

@@ -6,16 +6,17 @@ import { resources, version } from '../../data/site'
 
 type GuidePath = typeof resources[number]['href']
 const topics: { title: string; pages: GuidePath[] }[] = [
-  { title: 'Set up', pages: ['/docs/platform/', '/docs/get-started/'] },
+  { title: 'Set up', pages: ['/docs/agents/', '/docs/platform/', '/docs/get-started/'] },
   { title: 'Work on the server', pages: ['/docs/daily-use/', '/docs/reference/'] },
   { title: 'Run the machine', pages: ['/docs/security/', '/docs/recovery/'] },
   { title: 'Build your own', pages: ['/docs/architecture/', '/docs/extend/', '/docs/recipes/'] },
 ]
 const shortcuts: Record<GuidePath, [string, string][]> = {
+  '/docs/agents/': [['setup','First request'], ['approval','Approvals'], ['health','Health checks'], ['machines','Multiple servers']],
   '/docs/platform/': [['sizing','Memory and disk'], ['arm64','Arm64'], ['evidence','Test results']],
   '/docs/get-started/': [['build-from-source','Build'], ['verify-the-checksum','Verify'], ['plan-and-apply','Plan and apply']],
   '/docs/daily-use/': [['sessions','Sessions'], ['preview','Web preview'], ['containers','Docker'], ['agents','Agent skill']],
-  '/docs/reference/': [['commands','Commands'], ['configuration','TOML'], ['compact','Compact reports'], ['exit-codes','Exit codes']],
+  '/docs/reference/': [['commands','Commands'], ['configuration','TOML'], ['json','JSON reports'], ['exit-codes','Exit codes']],
   '/docs/security/': [['keys','SSH keys'], ['downloads','Downloads'], ['secrets','Secrets']],
   '/docs/recovery/': [['access','SSH access'], ['interrupted','Retry setup'], ['upgrades','Tool upgrades'], ['backups','Backups']],
   '/docs/architecture/': [['resources','Resources'], ['lifecycle','Apply lifecycle'], ['code-map','Code map']],
@@ -23,13 +24,13 @@ const shortcuts: Record<GuidePath, [string, string][]> = {
   '/docs/recipes/': [['build','Build'], ['plan','Recipe IDs'], ['verify','Check Docker'], ['update-dv','Update dv'], ['recovery','Recovery']],
 }
 ---
-<Base title="Documentation · Pipal Root" description="Choose a server, apply a plan, upgrade a tool or build your own Pipal Root command with reusable recipes.">
+<Base title="Documentation · Pipal Root" description="Start with an agent, review a plan for your Ubuntu development server, check its health or use the Pipal Root CLI directly.">
   <div class="wrap">
     <div class="mast">
       <div>
         <p class="eyebrow">Documentation &nbsp; / &nbsp; v{version}</p>
         <h1>The Pipal Root <em>handbook.</em></h1>
-        <p class="lead">Start with a fresh Ubuntu machine. Follow the guides through your first login, your first project and the day you need to recover access.</p>
+        <p class="lead">Ask your agent to set up a development server, check a running machine or upgrade a tool. Follow the same steps yourself with the CLI guides.</p>
         <button class="js-only" data-search><Icon name="search" size={20} />Search the guides… <kbd>/</kbd></button>
       </div>
       <div class="drawing"><Handbook /></div>

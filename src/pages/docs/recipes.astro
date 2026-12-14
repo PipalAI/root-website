@@ -119,7 +119,7 @@ DV_SKIP_UPDATE_CHECK=1 dv version`} />
   <p>Skip the Docker installer when setup has succeeded. You choose which images to pull and which services to <a href="/docs/daily-use/#preview">forward over SSH</a>. Review <a href={docs('recipes.md#developer-choices')}>credential forwarding and copy rules</a> before running an agent in a container. Use a disposable clone for <code>dv extract</code>. It can reset branches and discard local edits.</p>
 
   <h2 id="update-dv">Update dv</h2>
-  <p>Use <code>discourse-root run --help</code> to inspect the operation. Run it only after setup, with other writers stopped. Start it from a root session. It runs immediately as the developer without asking for confirmation.</p>
+  <p>Use <code>discourse-root operations discourse-dev/update-dv --json</code> to inspect the operation. Run it only after setup, with other writers stopped. Start it from a root session. It runs immediately as the developer without asking for confirmation.</p>
   <Snippet label="Guest · root · run update" copyLabel="Copy dv update operation" code="discourse-root run discourse-dev/update-dv" />
   <p>The updater trusts GitHub’s stable release metadata, checks the archive digest through the reviewed mise and verifies the executable and PATH before switching the pin. It rejects downgrades and changed digests for the same version. Avoid dv’s in-place updater. Ordinary apply keeps a managed pin.</p>
   <p>After an interruption, check <code>discourse-root status</code> and the active pin. Resolve conflicts and finish pending setup with apply before retrying the operation. The previous version directory remains available. A successful run clears a failed attempt.</p>

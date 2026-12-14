@@ -1,0 +1,76 @@
+---
+import Icon from './Icon.astro'
+import AgentPrompt from './AgentPrompt.astro'
+import { requests, type RequestId } from '../data/agents'
+
+const ids = Object.keys(requests) as RequestId[]
+---
+<section class="wrap section" id="how-it-works" aria-labelledby="how-heading">
+  <div class="intro">
+    <p class="eyebrow">How it works</p>
+    <h2 id="how-heading">Ask your <em>agent.</em></h2>
+    <p>Copy a request into Codex or Claude Code. Root gives your agent instructions and reports it can read. You choose the machine, grant access and approve the plan.</p>
+  </div>
+  {ids.map(id => (
+    <>
+      <label>
+        <input class="visually-hidden" type="radio" name="task" checked={id === 'setup'} aria-controls={`example-${id}`} />
+        {requests[id].task}
+        <Icon name="arrow" size={18} />
+      </label>
+      <div class="example" id={`example-${id}`}>
+        <AgentPrompt id={id} />
+        <div class="reply">
+          <strong>Example reply</strong>
+          <p>{requests[id].reply}</p>
+          <a class="text-link" href={`/docs/agents/#${id}`}>{requests[id].link} <Icon name="arrow" size={16} /></a>
+        </div>
+      </div>
+    </>
+  ))}
+</section>
+<style>
+  section {
+    display: grid;
+    grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr);
+    grid-template-rows: auto repeat(4, auto);
+    column-gap: var(--panel-gap);
+    padding-top: clamp(2.5rem, 4vw, 4.25rem);
+    border-bottom: 1px solid var(--edge);
+  }
+  .intro { padding-bottom: 1.8rem; border-bottom: 1px solid var(--edge); }
+  .intro p:last-child { margin-top: 1.2rem; font: 400 1.08rem/1.68 var(--reading); max-width: 27em; }
+  label {
+    grid-column: 1;
+    position: relative;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    cursor: pointer;
+    padding: .9rem var(--control-inset) .9rem .85rem;
+    border-bottom: 1px solid var(--edge);
+    color: var(--body);
+    font-weight: 510;
+  }
+  label:hover, label:has(:checked) { background: var(--tint); color: var(--green); }
+  label:has(:checked) { font-weight: 650; box-shadow: inset 3px 0 var(--green); }
+  label:has(:focus-visible) { outline: 2px solid var(--led); outline-offset: -2px; }
+  label:not(:has(:checked)) :global(svg) { visibility: hidden; }
+  .example { grid-area: 1 / 2 / -1; align-self: center; visibility: hidden; }
+  label:has(:checked) + .example { visibility: visible; }
+  .reply { margin: 1.8rem 1.5rem 0; }
+  .reply strong { color: var(--green); font-size: .9rem; font-weight: 630; }
+  .reply p { margin-top: .6rem; font-size: 1.04rem; }
+  .text-link { margin-top: 1.15rem; font-size: .93rem; }
+  @media (max-width: 52rem) {
+    section { grid-template-columns: 1fr 1fr; grid-template-rows: auto auto auto auto; column-gap: .8rem; }
+    .intro { grid-column: 1 / -1; padding-bottom: 1.25rem; }
+    .intro p:last-child { max-width: 37em; font-size: 1rem; }
+    label { grid-column: auto; font-size: .925rem; justify-content: center; text-align: center; padding-inline: .35rem; }
+    label:has(:checked) { box-shadow: inset 0 -2px var(--green); }
+    label :global(svg) { display: none; }
+    .example { grid-area: 4 / 1 / 5 / -1; align-self: start; margin-top: 1.5rem; }
+    .reply { margin: 1.25rem 1.1rem 0; }
+    .reply p { font-size: .96rem; }
+  }
+</style>

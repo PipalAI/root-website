@@ -54,7 +54,7 @@ func workspace(cfg root.Config) root.Component {
   <p>Root reads machine settings from TOML. To add behavior, write a Go component and compile it into a separate executable. That executable runs the built-ins first, then your components in the order you register them. The configuration, lock and logs are shared with the standard binary.</p>
   <p>Start at the top of a trusted <a href={repo}>Pipal Root checkout</a> with Go 1.27 or newer. The <a href={source + 'go.mod'}>example module</a> imports <code>{modulePath}</code> as <code>root</code> and points to the surrounding checkout. You can test it without publishing a module or installing anything on a server.</p>
   <Snippet label="Local · Pipal Root checkout" code="cd examples/webapp" />
-  <aside><strong>Use a disposable server for the installation.</strong> The example installs real database packages and systemd units. For the server steps, start with an Ubuntu Server 26.04 LTS amd64 machine you’ve set up using <a href="/docs/get-started/">Get started</a>. Keep the root session and provider console available.</aside>
+  <aside><strong>Use a disposable server for the installation.</strong> The example installs real database packages and systemd units. For the server steps, start with an Ubuntu Server 26.04 LTS amd64 machine you’ve set up using the <a href="/docs/get-started/">installation guide</a>. Keep the root session and provider console available.</aside>
 
   <h2 id="component">Read the component</h2>
   <p>Open <a href={source + 'main.go'}>main.go</a>. The entry point passes <code>webapp</code> to <code>root.Main</code>. Root calls <code>webapp</code> with the configuration and gets a named component back. Its first three resources describe the packages, a file for the administrator and a directory for the developer.</p>
@@ -94,7 +94,7 @@ root.DeveloperDir(cfg.Developer, "projects/webapp"),`}
   <p>Run the tests inside the example module. The parent repository’s test command skips this separate Go module.</p>
   <Snippet label="Local · examples/webapp" copyLabel="Copy webapp test command" code={`go test ./... &&
 go run . version &&
-go run . run --help`} />
+go run . operations --json`} />
   <p><a href={source + 'main_test.go'}>The resource tests</a> check that the file survives a later edit and that the developer owns the directory. <a href={source + 'lifecycle_test.go'}>The lifecycle test</a> runs the CLI against a fake Ubuntu host. It checks that plan and status make no writes, a repeat apply leaves Git alone and a failed operation remains visible until a successful run.</p>
   <h3>Choose the command name</h3>
   <p>Custom builds default to <code>pipal-root</code>. To keep the stock launcher, set both the output filename and the compiled command name. The example uses <code>root.CommandName()</code> in its service, helper and secret hint. Renaming the file alone leaves those references unchanged.</p>
@@ -131,9 +131,9 @@ echo "$?"`} />
   <p>On a fresh setup with no webapp secret, a completed plan returns <code>0</code> while status returns <code>10</code>. Root has installed the declared files, but the <code>webapp/secret-ready</code> check still reports an unhealthy state. Repeating apply cannot fix a missing credential.</p>
 
   <h2 id="operation">Run an operation</h2>
-  <p>List the compiled operations, then ask for the one you intend to use. Help shows the identity, timeout and summary. Check installation and recent results separately with <code>status</code>.</p>
-  <Snippet label="Server · any account" copyLabel="Copy webapp operation help" code={`webapp-root run --help
-webapp-root run webapp/echo --help`} />
+  <p>Read the <a href="/docs/reference/#operations">operation catalog</a> before authorizing a run. The echo operation copies public input to output as the developer. Root still records an attempt. Check installation and recent results separately with <code>status</code>.</p>
+  <Snippet label="Server · any account" copyLabel="Copy webapp operation discovery" code={`webapp-root operations
+webapp-root operations webapp/echo --json`} />
   <p>If you have a protected, root-only input file at the path below, use it to supply the example secret. The <a href="/docs/reference/#secret">secret command</a> stores the bytes from standard input. The example checks the resulting file’s metadata without reading its contents.</p>
   <Snippet label="Server · root" copyLabel="Copy webapp secret command" code="webapp-root secret webapp-token < /root/webapp-token.input" />
   <p>You can run the echo operation even if you skip the secret. Start it from the root session. It runs immediately as the developer, without confirmation. Use public sample input. The operation copies everything it receives to standard output. Root sends its own messages to standard error.</p>
