@@ -79,6 +79,7 @@ test('switching from plan to doctor opens the full transcript and Escape dismiss
   await trigger.click()
   const dialog = doctor.locator('dialog')
   await expect(dialog).toBeVisible()
+  await expect(dialog).toContainText('space used, 0% inodes used')
   await expect(dialog).toContainText('Summary')
   await page.keyboard.press('Escape')
   await expect(dialog).toBeHidden()

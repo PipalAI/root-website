@@ -36,6 +36,7 @@ const sections = [
   <ol>
     <li>Root checks the effective SSH policy, the trusted root home and the configured key paths. The plan identifies eligible keys by type and count.</li>
     <li>Only supported plain public keys qualify. Root skips lines with restrictions such as <code>from=</code> or <code>command=</code> so a restricted key never becomes an unrestricted copy. It drops comments and removes duplicates.</li>
+    <li>Immediately before creating the account, Root checks the selected keys against the digest from the reviewed plan. Swapping one key for another of the same type leaves the counts unchanged, but Root stops and requires a new plan.</li>
     <li>The developer account must be able to create a new <code>~/.ssh</code> directory with mode <code>0700</code>. An existing entry there stops automatic setup. Otherwise Root creates <code>authorized_keys</code> as the developer with mode <code>0600</code>.</li>
   </ol>
   <aside><strong>Key copying happens once.</strong> Root leaves an existing account’s keys alone. A later apply won’t recreate a key you removed. If you revoke a key that you previously copied, review both accounts separately.</aside>
@@ -46,7 +47,8 @@ const sections = [
   <p>With <code>baseline.ssh</code>, Root first checks that SSH permits root key access and finds a qualifying key. If those checks fail, it leaves the policy alone and explains why. It also preserves an existing file at the intended path.</p>
   <p>On a qualifying host, Root checks the proposed settings, adds a file under <code>/etc/ssh/sshd_config.d/</code> and reloads SSH. The file restricts root to key access and disables password authentication, keyboard-interactive authentication and X11 forwarding. Earlier settings can take precedence. Root checks the effective password and keyboard-interactive settings for root after the reload.</p>
   <h3>Incoming connections</h3>
-  <p>With <code>baseline.firewall</code>, Root allows detected SSH ports before enabling UFW. It skips activation if it cannot find an SSH port or the configured incoming policy differs from the expected deny policy. An enabled firewall keeps its rules. Existing allow rules can still expose a service.</p>
+  <p>With <code>baseline.firewall</code>, Root lists the SSH ports it will allow before enabling UFW. It checks the list again before changing the rules. If the ports have changed since confirmation, Root stops and asks for a new plan. Earlier changes stay in place.</p>
+  <p>Root skips activation if it cannot find an SSH port or the configured incoming policy differs from the expected deny policy. An enabled firewall keeps its rules. Existing allow rules can still expose a service.</p>
   <p><strong>Keep the original root session open.</strong> Retain access to your provider’s rescue console. From a second terminal, replace the example address and test both connections using your intended keys.</p>
   <Snippet
     label="Local · second terminal"

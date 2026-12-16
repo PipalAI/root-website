@@ -95,7 +95,9 @@ const codeMap = [
     </figure>
     <p>
       The result travels back to the engine as one row in the report. Each invocation
-      reads the host again. You can inspect the machine with
+      reads the host again. Within one plan or status report, <code>ReportFacts</code>
+      reuses identical dpkg architecture and package queries. Apply always uses live queries.
+      You can inspect the machine with
       <a href="/docs/reference/#plan"><code>plan</code></a>, change a file by hand,
       then run the command again to see the effect.
     </p>
@@ -135,7 +137,7 @@ const codeMap = [
       <dt><code>Inspect(facts)</code></dt>
       <dd>Read the host and explain what to do. A true result means there’s work to schedule. An error stops the inspection.</dd>
       <dt><code>Apply(ctx, system)</code></dt>
-      <dd>Make the approved change. The context lets a running operation respond to cancellation.</dd>
+      <dd>Make the approved change. Pass the context through custom wrappers so cancellation and the plan’s replacement decision reach the underlying resource.</dd>
     </dl>
     <p>
       <code>resources.Describe</code> interprets the result for the report.
@@ -209,7 +211,8 @@ const codeMap = [
       <strong>Approval has a limit.</strong> Suppose an extension plans to create
       a settings file. Someone adds a different file there during confirmation.
       If the new plan would require replacement, Root stops and asks for another
-      review. The <a href={source('internal/engine/approval_test.go')}>approval tests</a>
+      review. <a href={source('internal/resources/rootfile.go')}><code>ApplyPlanned</code></a>
+      carries that decision through to the final write. The <a href={source('internal/engine/approval_test.go')}>approval tests</a>
       cover changes during confirmation and after the final recheck.
     </aside>
     <p>
@@ -258,6 +261,7 @@ const codeMap = [
       accidentally changes the host.
     </p>
     <p>In a separate module, start with <a href={source('testsupport/fake.go')}><code>testsupport.Workbench()</code></a> to focus on your own changes. It provides a host where the built-ins already satisfy the minimal configuration. A fake records calls into Root. For scripts, also check the effects of subprocesses on a disposable guest.</p>
+    <p>For a <a href="/docs/agents/#machines">machine-bound build</a>, use <code>host.ClaimMachine</code> to set up a synthetic identity and <code>testsupport.RunForMachine</code> to test both a match and a refusal. To check file changes, clear <code>host.Calls</code> before a fake apply. After it succeeds, compare <code>testsupport.InstalledFiles(host)</code> with the expected paths, owners, modes and content hashes in write order.</p>
   </section>
 
   <section>

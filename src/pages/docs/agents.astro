@@ -25,7 +25,7 @@ const sections = [
   <AgentPrompt id="setup" />
   <p><strong>Root {version} is a pre-release.</strong> You can ask for a proposal before you rent a server.</p>
   <ol>
-    <li><strong>Prepare locally.</strong> On your computer, your agent reuses your private machine repository or copies the <a href={personal}>personal starter</a>. It prepares the configuration, runs tests and builds the binary with Go 1.27 or newer. Preparation needs no SSH or credentials.</li>
+    <li><strong>Prepare locally.</strong> On your computer, your agent reuses your private machine repository or copies the <a href={personal}>personal starter</a>. It prepares the configuration, tests it against each build’s components and builds the binary with Go 1.27 or newer. Preparation needs no SSH or credentials.</li>
     <li><strong>Approve installation.</strong> Choose a <a href="/docs/platform/">fresh Ubuntu Server 26.04 LTS machine on amd64</a> with systemd. With your approval, your agent installs the verified binary and configuration, then reads the live plan.</li>
     <li><strong>Review the plan.</strong> Check the account, SSH key counts, tools, network changes and file replacements. If you approve the plan, your agent applies it and verifies the result.</li>
   </ol>
@@ -36,10 +36,10 @@ const sections = [
   <h2 id="approval">Review and approve changes</h2>
   <p>A question only authorizes inspection. Installation and applying the live plan each need your approval.</p>
   <ol>
-    <li><strong>Choose the target.</strong> Verify the SSH host key independently, confirm root access by key and keep the provider’s rescue console available. Keep credentials and private keys out of chat.</li>
+    <li><strong>Choose the target.</strong> Verify the SSH host key independently, confirm root access by key and keep the provider’s rescue console available. For either starter machine, <a href={personal + '#bind-the-server'}>verify and record the system ID</a> in your protected inventory before transfer. Keep IDs, credentials and private keys out of chat.</li>
     <li><strong>Authorize installation.</strong> With your approval, your agent <a href={personal + '#first-installation'}>copies the verified binary and configuration</a> to the chosen server. It compares both SHA-256 values with the local ones, verifies the installed files and reads the live plan.</li>
     <li><strong>Review the full plan.</strong> Ask what changes for your developer account, SSH, firewall and services, and which files would be replaced. If anything is unrelated, revise the settings and get a new plan.</li>
-    <li><strong>Approve that plan.</strong> For an automated apply, the agent passes the <a href="/docs/reference/#apply">original plan ID</a> back to Root. A different build, parsed configuration or set of pending changes can change the ID. If the ID no longer matches, Root refuses and you review a fresh plan.</li>
+    <li><strong>Approve that plan.</strong> For an automated apply, the agent passes the <a href="/docs/reference/#apply">original plan ID</a> back to Root. Review a fresh plan if Root reports a mismatch, a change to the <a href="/docs/security/#keys">initial SSH keys</a> or a different set of SSH ports for the firewall.</li>
     <li><strong>Check the result.</strong> Ask for a fresh plan and status, including skipped checks and anything still waiting. Keep the original root session open while you <a href="/docs/get-started/#test-both-logins">test both logins</a> from a second terminal.</li>
   </ol>
   <p>You handle <a href="/docs/daily-use/#tools">personal sign-ins and Git identity</a>. To install Node.js from the seeded configuration, run <code>mise install</code> as the developer. Root has no automatic rollback. Keep <a href="/docs/recovery/#backups">backups</a> of work you need to preserve.</p>
@@ -62,7 +62,7 @@ const sections = [
 
   <h2 id="machines">Manage several machines</h2>
   <p>Copy the <a href={personal}>private repository starter</a> once and point your agent at your copy. In its <a href={repo + '/blob/main/examples/personal/AGENTS.md'}>AGENTS.md</a>, match each machine name to a verified SSH alias, installed binary and expected components. Keep keys and credentials outside Git. To use your copy on another computer, <a href={personal + '#use-the-private-copy-on-another-computer'}>pin Root to a reviewed commit</a>.</p>
-  <p>Try asking “Which operation reports free space on the server? Only inspect.” The agent can discover <code>workspace/space</code> from the <a href="/docs/reference/#operations">operation catalog</a>. Running it needs separate approval and a root session because Root records an attempt even for a report.</p>
+  <p>Try asking “Which operation reports free space on the server? Only inspect.” The agent can discover <code>workspace/space</code> from the <a href="/docs/reference/#operations">operation catalog</a>. On the server, <a href="/docs/reference/#status"><code>pipal-root status workspace/space --exit-code --json</code></a> checks the script and its last attempt without running it. Running it needs separate approval and a root session because Root records an attempt even for a report.</p>
   <p>For the example server, you create a <a href={personal + '#bind-the-server'}>machine claim</a> that pairs the build’s target name with the server’s system ID. If the claim fails, stop and check the destination and build. The standard build requires no claim.</p>
   <aside><strong>What’s been tested?</strong> In a <a href={docs('results/2026-12-14-personal.md')}>recorded trial</a>, a fresh agent prepared the personal server build from a checkout and waited for separate installation and plan approvals. It applied the reviewed plan on a disposable amd64 VM, and the developer’s terminal survived logout. The project hasn’t yet verified a complete live installation by an agent starting with just the repository link.</aside>
 

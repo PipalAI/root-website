@@ -29,7 +29,7 @@ rootless = true`
   sections={sections}
 >
   <h2 id="discourse">The Discourse build</h2>
-  <p>A recipe is a reusable Go component. The <a href={example + 'main.go'}>Discourse example</a> combines three recipes. You’ll compile them into a custom command named <code>discourse-root</code>. The standard <code>pipal-root</code> binary includes none of them. Recipes add no TOML keys or runtime plugins.</p>
+  <p>A recipe supplies a reusable Go component or <a href="/docs/extend/#maintenance">resources for your own component</a>. The <a href={example + 'main.go'}>Discourse example</a> combines three recipes. You’ll compile them into a custom command named <code>discourse-root</code>. The standard <code>pipal-root</code> binary includes none of them. Recipes add no TOML keys or runtime plugins.</p>
   <ol>
     <li><a href={recipes + 'usermanager'}><code>user-manager</code></a> keeps the developer’s systemd user services running across logouts.</li>
     <li><a href={recipes + 'rootlessdocker'}><code>rootless-docker</code></a> finishes the setup that <a href="/docs/daily-use/#containers">stock Docker preparation</a> leaves to the developer. It needs the user manager first.</li>
@@ -122,7 +122,7 @@ DV_SKIP_UPDATE_CHECK=1 dv version`} />
   <p>Use <code>discourse-root operations discourse-dev/update-dv --json</code> to inspect the operation. Run it only after setup, with other writers stopped. Start it from a root session. It runs immediately as the developer without asking for confirmation.</p>
   <Snippet label="Guest · root · run update" copyLabel="Copy dv update operation" code="discourse-root run discourse-dev/update-dv" />
   <p>The updater trusts GitHub’s stable release metadata, checks the archive digest through the reviewed mise and verifies the executable and PATH before switching the pin. It rejects downgrades and changed digests for the same version. Avoid dv’s in-place updater. Ordinary apply keeps a managed pin.</p>
-  <p>After an interruption, check <code>discourse-root status</code> and the active pin. Resolve conflicts and finish pending setup with apply before retrying the operation. The previous version directory remains available. A successful run clears a failed attempt.</p>
+  <p>After an interruption, inspect the <a href="/docs/reference/#status">last attempt</a> with <code>discourse-root status discourse-dev/update-dv --exit-code</code>. Check the active pin and the full plan separately. Resolve conflicts and finish pending setup with apply before retrying the operation. The previous version directory remains available. A successful run clears a failed attempt.</p>
 
   <h2 id="recovery">Recover after a stop</h2>
   <p>If Docker stops, inspect the full plan as root. An inactive user manager can leave sockets behind. Inspection keeps it stopped and marks setup pending. After review, apply starts the manager first and checks Docker again. It can restart a recognized user unit and finish selecting its context.</p>

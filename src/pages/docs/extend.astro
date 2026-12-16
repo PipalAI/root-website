@@ -13,8 +13,10 @@ const sections = [
   { id: 'operation', title: 'Run an operation' },
   { id: 'customize', title: 'Write your own component' },
   { id: 'recipes', title: 'Reuse a component' },
+  { id: 'maintenance', title: 'Maintenance recipes' },
 ]
 const source = repo + '/blob/main/examples/webapp/'
+const recipes = repo + '/tree/main/recipes/'
 const setup = String.raw`root.Script{
     Kind:    "setup",
     Name:    "git-init",
@@ -74,6 +76,7 @@ root.DeveloperDir(cfg.Developer, "projects/webapp"),`}
     <dd>Resolves the relative path inside the configured developer’s home. It runs as that account, so the developer owns the new directory from the start.</dd>
   </dl>
   <p>Later in the example, <code>root.OwnedFile</code> declares a helper at <code>/usr/local/lib/webapp/check</code>. The component needs to update this file when the helper changes. That makes it different from the administrator’s configuration. Reserve owned paths carefully and review <a href="/docs/security/#files">which files Root can replace</a>.</p>
+  <p>The example checks the helper’s shell syntax after writing it. To catch errors before replacing a live file, declare an <code>OwnedFile</code> at a staging path first. Give <code>root.ValidatedOwnedFile</code> the same content and mode, then specify the staged path and a fixed, read-only command in <code>root.Validation</code>. If validation fails, the live file stays intact and you can inspect the candidate.</p>
 
   <h2 id="scripts">Follow the scripts</h2>
   <p>The next resource turns the empty directory into a Git repository. The check looks for Git’s <code>HEAD</code> file. When it’s missing, apply runs the action in the developer’s home and repeats the check.</p>
@@ -121,7 +124,8 @@ webapp-root version`} />
   <h2 id="apply">Plan and apply</h2>
   <p>The example uses the same <a href="/docs/reference/#configuration">configuration</a> as the machine you set up earlier. Review the entire plan, including any pending changes to the built-ins. The example’s resource identifiers begin with <code>webapp/</code>.</p>
   <Snippet label="Server · root" copyLabel="Copy webapp plan command" code="webapp-root plan" />
-  <p>Expect the Git setup, a helper, script files and two systemd units. The helper gets a shell syntax check after publication. Each new unit triggers <code>systemctl daemon-reload</code>. Starting or enabling the hourly timer is your decision. If you’re ready to make those changes, run apply and confirm its plan.</p>
+  <p>Expect the Git setup, a helper, script files and two systemd units. Look for <code>webapp/verify-units</code> after the service and timer files. This setup checks both files and their loaded definitions. It reloads systemd if needed. If the reload fails, a new plan can propose a retry without rewriting the files. You choose whether to start or enable the hourly timer.</p>
+  <p>When you’re ready, run apply and confirm its plan.</p>
   <Snippet label="Server · root" copyLabel="Copy webapp apply command" code="webapp-root apply" />
   <p>Now compare two reports. The extra lines below print the exit code immediately after each command.</p>
   <Snippet label="Server · root" copyLabel="Copy plan and status checks" code={`webapp-root plan --exit-code
@@ -138,8 +142,8 @@ webapp-root operations webapp/echo --json`} />
   <Snippet label="Server · root" copyLabel="Copy webapp secret command" code="webapp-root secret webapp-token < /root/webapp-token.input" />
   <p>You can run the echo operation even if you skip the secret. Start it from the root session. It runs immediately as the developer, without confirmation. Use public sample input. The operation copies everything it receives to standard output. Root sends its own messages to standard error.</p>
   <Snippet label="Server · root" copyLabel="Copy echo operation and status check" code={String.raw`printf 'hello\n' | webapp-root run webapp/echo
-webapp-root status --exit-code`} />
-  <p>Look for <code>hello</code> and then <code>exit=0</code> on the <code>webapp/echo</code> row. Once the secret check and all other checks pass, status returns <code>0</code>. A failed operation stays on record through an apply. A successful rerun replaces that result.</p>
+webapp-root status webapp/echo --exit-code`} />
+  <p>Look for <code>hello</code> and then <code>exit=0</code> on the <code>webapp/echo</code> row. This <a href="/docs/reference/#status">single-script status</a> can return <code>0</code> even when full status returns <code>10</code> for the missing secret. A failed operation stays on record through an apply. A successful rerun replaces that result.</p>
   <aside><strong>If the script changes</strong> Root refuses to run a body that differs from the compiled declaration. Review the new plan and apply it before retrying the operation. If an attempt has no recorded exit, <a href="/docs/recovery/#interrupted">check for unfinished work</a> first.</aside>
 
   <h2 id="customize">Write your own component</h2>
@@ -150,8 +154,9 @@ go mod edit -require=${modulePath}@v0.0.0 -replace=${modulePath}=../pipal-root`}
   <p>Save this as <code>main.go</code>. Give the component a unique, stable name. Its factory must also accept an empty configuration because Root calls it while validating declarations.</p>
   <Snippet label="workspace-root/main.go" code={component} />
   <p><code>Requires</code> checks component order. Each name must identify a built-in or an earlier component passed to <code>root.Main</code>. Root never adds or reorders components for you. Run <code>version</code> locally to catch a missing or late requirement before inspecting a host.</p>
-  <h3>Test the developer’s edit</h3>
-  <p>Save this test beside the program as <code>main_test.go</code>. It creates the workspace on a fake host, changes the README and checks whether Root would schedule another write.</p>
+  <h3>Validate the configuration and test the developer’s edit</h3>
+  <p>Call <code>root.ValidateConfig</code> with the TOML bytes followed by the factories in the order you pass them to <code>root.Main</code>. It checks the schema, component order, file destinations and script declarations locally. Keep factories free of host access. Validation runs no guards, probes or actions. The <a href={repo + '/blob/main/examples/personal/machines_test.go'}>personal starter tests</a> validate one configuration against two builds.</p>
+  <p>Save this test beside the program as <code>main_test.go</code>. After validation it creates the workspace on a fake host, changes the README and checks whether Root would schedule another write.</p>
   <Snippet label="workspace-root/main_test.go" code={String.raw`package main
 
 import (
@@ -163,8 +168,13 @@ import (
 )
 
 func TestEditedReadme(t *testing.T) {
+    data := []byte("schema_version = 1\n[machine]\ndeveloper = 'dev'\n")
+    cfg, err := root.ValidateConfig(data, workspace)
+    if err != nil {
+        t.Fatal(err)
+    }
     host := testsupport.Workbench()
-    items := workspace(root.Config{Developer: "dev"}).Resources
+    items := workspace(cfg).Resources
     for _, item := range items {
         if err := item.Apply(context.Background(), host); err != nil {
             t.Fatal(err)
@@ -193,9 +203,22 @@ ${buildCustom('workspace-root')}`} />
     <dt>Optional work</dt>
     <dd>Use <code>root.Unless</code> for a configuration-dependent guard. A reason marks a row present. An error stops inspection. Keep repairable setup pending when an earlier row can supply its prerequisite. A disabled built-in still counts for <code>Requires</code>. Check <code>cfg.DockerRootless</code> separately from <code>root.DockerConflict</code>.</dd>
     <dt>Files and permissions</dt>
+    <dd>Declare each fixed destination once. Root rejects duplicate paths across components, even behind guards. A custom resource can expose <code>FilePaths() []string</code> for this check. Review dynamic writes and developer home paths separately.</dd>
     <dd>Use <code>root.EmbeddedText</code> to read fixed paths from an <code>embed.FS</code>. Test the factory, since a missing file panics during declaration. Wrap a protected resource with <code>root.Unless(item, root.NeedsRoot)</code> to skip inspection as the developer. File permissions still control access.</dd>
     <dt>Named operations</dt>
     <dd>Use <code>root.DeveloperOperation</code> for work in the developer account. Reserve <code>root.RootOperation</code> for privileged tasks. Pass the local name, summary, timeout and compiled body. See the <a href="/docs/recipes/#update-dv">dv updater</a> for an example.</dd>
   </dl>
   <p>The Go API can change before 1.0. Record the checkout revision you used and retest on updates. The <a href={repo + '/blob/main/root.go'}>public Go API</a> and <a href={docs('build-on-root.md')}>author guide</a> cover additional resources, permitted commands and timers.</p>
+
+  <h2 id="maintenance">Maintenance recipes</h2>
+  <p>Add these <a href={docs('recipes.md#optional-resources')}>optional resources</a> to your component’s <code>Resources</code> list. The stock build includes none of them. Setup runs during apply, checks report health and named updates need a separate, approved <a href="/docs/reference/#run">run</a>.</p>
+  <dl>
+    <dt><a href={recipes + 'gitupdate'}>Update Git checkouts</a></dt>
+    <dd><code>gitupdate.Operation</code> adds <code>update-repositories</code>. It runs as the developer and fast-forwards clean <code>main</code> branches under <code>~/projects</code>. Declare each directory and its exact HTTPS origin. The operation skips excluded checkouts and those with local changes. It checks again after fetching.</dd>
+    <dt><a href={recipes + 'misepin'}>Manage tool versions with mise</a></dt>
+    <dd>With Python 3.11 or later and Workbench mise, <code>misepin.Go</code> selects an exact version and <code>misepin.Lazygit</code> preserves an existing pin. <code>UpdateLazygit</code> adds a separate operation to select the latest stable release and refuses downgrades. <code>NodeCheck</code> supplies probe code for the Node pin and any required executables.</dd>
+    <dt><a href={recipes + 'systemd'}>Verify units and check services</a></dt>
+    <dd>Place <code>systemd.VerifyTimer</code> after the two owned unit files as in the <a href="#apply">webapp example</a>. For a running service, <code>systemd.Service</code> checks that it’s active. A nonzero port also requires HTTP 200 from <code>/healthz</code> on loopback.</dd>
+    <dd><code>systemd.Backup</code> checks the timer, the service result and the age of <code>/var/lib/NAME/success</code>. Have the job update that file only after verifying the backup. Both health checks run as root during status. Test <a href="/docs/recovery/#backups">restoring your data</a> separately.</dd>
+  </dl>
 </Guide>

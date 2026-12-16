@@ -133,6 +133,10 @@ test('search distinguishes upgrade, operation help, operator instructions and re
     ['plan ID', '/docs/reference/#apply'],
     ['operations', '/docs/reference/#operations'],
     ['manage several machines', '/docs/agents/#machines'],
+    ['status COMPONENT/NAME', '/docs/reference/#status'],
+    ['selector', '/docs/reference/#json'],
+    ['ValidateConfig', '/docs/extend/#customize'],
+    ['gitupdate', '/docs/extend/#maintenance'],
     ['rootless-docker/setup', '/docs/recipes/#plan'],
   ]) {
     await search.getByRole('searchbox').fill(query)

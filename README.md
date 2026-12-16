@@ -16,7 +16,7 @@ The [guide index](src/pages/docs/index.astro) groups ten guides by task. Each gu
 - [Choose a server](src/pages/docs/platform.astro) and [Install from source](src/pages/docs/get-started.astro) cover manual pre-release installation on Ubuntu Server 26.04 LTS.
 - [Daily development](src/pages/docs/daily-use.astro) and [CLI and configuration](src/pages/docs/reference.astro) cover sessions, private previews, rootless Docker, the operator skill, JSON and compact reports, plan IDs and named operations.
 - [Security and trust](src/pages/docs/security.astro) and [Operations and recovery](src/pages/docs/recovery.astro) cover permissions, tool upgrades, failures, backup planning and restarts.
-- [Inside the engine](src/pages/docs/architecture.astro) and [Build on Root](src/pages/docs/extend.astro) trace a resource and build a custom Go component.
+- [Inside the engine](src/pages/docs/architecture.astro) and [Build on Root](src/pages/docs/extend.astro) trace a resource, validate a custom Go build offline and introduce maintenance recipes for Git, mise and systemd.
 - [Recipes for Discourse](src/pages/docs/recipes.astro) combines the systemd user manager, rootless Docker and dv recipes in a separate Go build.
 
 Use the magnifying glass or press `/` to search. The first query loads the guide HTML from the same site. [Search.astro](src/components/Search.astro) builds an index in memory and keeps search terms in the browser. Each section begins with an `h2` whose ID matches the guide contents. Keep the index links and [guide list](src/data/site.ts) current when adding sections.
@@ -65,7 +65,7 @@ Astro defaults to `https://root.pipalai.org` for canonical links and social meta
 
 ## Keeping the site in sync
 
-The site builds independently of the Go repository. The current handbook follows [PipalAI/root at c02868b](https://github.com/PipalAI/root/tree/c02868b6d7aff5705b205f1ddbc5e4dc812cfdb1). The command and local checkout directory are still named `pipal-root`.
+The site builds independently of the Go repository. The current handbook follows [PipalAI/root at 6f81fb8](https://github.com/PipalAI/root/tree/6f81fb8124445a792dc73a2568011955a255338c). The command and local checkout directory are still named `pipal-root`.
 
 - Update `src/data/site.ts` and `src/data/guide.ts` with the release version and the setup steps in the project README.
 - Check the prompts and illustrative replies in `src/data/agents.ts` against the [operator skill](https://github.com/PipalAI/root/blob/main/.agents/skills/pipal-root/SKILL.md) and [private starter](https://github.com/PipalAI/root/tree/main/examples/personal). Keep live inspections from the public checkout read-only. The Codex example uses the versions in `src/data/cli/upgrade-codex.txt`.

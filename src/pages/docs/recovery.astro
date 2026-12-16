@@ -58,7 +58,7 @@ systemctl --failed`} />
       identify any services that need repair.
     </p>
     <ul>
-      <li><strong>Storage.</strong> Doctor looks for at least 1 GiB free on both <code>/</code> and <code>/var</code>. Allow more room for builds, logs and container images.</li>
+      <li><strong>Storage.</strong> Doctor looks for at least 1 GiB free on both <code>/</code> and <code>/var</code>. It warns at 85% space or inode use. If you have free space but can’t create files, check <code>df -i / /var</code> for exhausted inodes.</li>
       <li><strong>Memory.</strong> Below 512 MiB of available memory, doctor warns you. Check the load while your usual projects and agents are running.</li>
       <li><strong>Updates.</strong> Doctor checks how unattended security upgrades are configured. Check pending updates yourself and schedule maintenance when a reboot is required.</li>
     </ul>
