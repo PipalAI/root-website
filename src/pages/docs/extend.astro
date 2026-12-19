@@ -110,16 +110,24 @@ go run . operations --json`} />
   <p>Record the SHA-256 digest on your build machine. Use <code>shasum -a 256 webapp-root</code> on macOS or <code>sha256sum webapp-root</code> on Linux. Keep it for the next step.</p>
 
   <h2 id="install">Install alongside Root</h2>
-  <p>Replace the example address with your test server’s address. Transfer the binary to a private staging directory under the root account.</p>
+  <p>Root ships a <a href={repo + '/blob/main/packaging/install-custom.sh'}>custom installer</a> for binaries you build yourself. Replace the example address with your test server’s address. Transfer the binary and the installer from your reviewed checkout to a private staging directory under the root account.</p>
   <Snippet label="Local · examples/webapp" copyLabel="Copy webapp transfer commands" code={`ssh root@203.0.113.10 'install -d -m 0700 /root/webapp-build' &&
-scp webapp-root root@203.0.113.10:/root/webapp-build/`} />
-  <p>In the root session, calculate the digest on the server. Stop if it differs from the one you recorded locally.</p>
-  <Snippet label="Server · root" copyLabel="Copy binary checksum command" code="sha256sum /root/webapp-build/webapp-root" />
-  <p>Use a separate command name so the standard <code>pipal-root</code> launcher stays intact. For a first install, check that <code>/usr/local/bin/webapp-root</code> is free before running the following commands.</p>
-  <Snippet label="Server · root" copyLabel="Copy webapp installation commands" code={`test ! -e /usr/local/bin/webapp-root && test ! -L /usr/local/bin/webapp-root &&
-install -o root -g root -m 0755 /root/webapp-build/webapp-root /usr/local/bin/webapp-root &&
+scp webapp-root ../../packaging/install-custom.sh root@203.0.113.10:/root/webapp-build/`} />
+  <p>In the root session, compare the staged installer with your checkout, for example by checksum. Then set <code>digest</code> to the 64 lowercase hex digits you recorded locally. The installer refuses the binary if its bytes differ.</p>
+  <Snippet label="Server · root" copyLabel="Copy webapp installation commands" code={`cd /root/webapp-build &&
+digest=PASTE_THE_LOCAL_SHA256 &&
+bash ./install-custom.sh webapp-root "$digest" < ./webapp-root &&
 webapp-root version`} />
-  <p>Look for <code>Extra components: webapp</code> in the output. If you later invoke the standard binary, it will only see the built-in resources.</p>
+  <p>The installer checks Ubuntu 26.04, systemd, the digest and the binary’s architecture before running its <code>version</code> as root. It changes only files under <code>/usr/local/bin</code> and refuses the stock launcher, existing commands and files it didn’t record. Use the command name compiled into the binary. On arm64, add <code>--allow-experimental-platform</code> after the digest.</p>
+  <p>Look for <code>Extra components: webapp</code> in the output. If you later invoke the standard binary, it will only see the built-in resources. Keep Root idle while the installer runs. Exit 4 means another installer or Root operation holds a lock.</p>
+  <h3 id="update">Update or roll back the binary</h3>
+  <p>To update, repeat the install with a new build and its digest. The installer checks the current executable against its receipt, keeps one root-only <code>webapp-root.previous</code> and switches the command with a rename. If it’s interrupted, retry with the same bytes and digest. Stop and inspect the files if it reports a receipt mismatch.</p>
+  <p>To go back, first confirm the saved copy matches the previous build’s checksum from your own records. Then install it the same way.</p>
+  <Snippet label="Server · root" copyLabel="Copy webapp rollback commands" code={`previous_digest=PASTE_THE_PREVIOUS_SHA256 &&
+bash ./install-custom.sh webapp-root "$previous_digest" < /usr/local/bin/webapp-root.previous &&
+webapp-root version &&
+webapp-root plan --exit-code`} />
+  <p>This swaps the two binaries only. Configuration, installed scripts and earlier changes stay in place, so check the plan before applying anything else.</p>
 
   <h2 id="apply">Plan and apply</h2>
   <p>The example uses the same <a href="/docs/reference/#configuration">configuration</a> as the machine you set up earlier. Review the entire plan, including any pending changes to the built-ins. The example’s resource identifiers begin with <code>webapp/</code>.</p>
@@ -217,6 +225,12 @@ ${buildCustom('workspace-root')}`} />
     <dd><code>gitupdate.Operation</code> adds <code>update-repositories</code>. It runs as the developer and fast-forwards clean <code>main</code> branches under <code>~/projects</code>. Declare each directory and its exact HTTPS origin. The operation skips excluded checkouts and those with local changes. It checks again after fetching.</dd>
     <dt><a href={recipes + 'misepin'}>Manage tool versions with mise</a></dt>
     <dd>With Python 3.11 or later and Workbench mise, <code>misepin.Go</code> selects an exact version and <code>misepin.Lazygit</code> preserves an existing pin. <code>UpdateLazygit</code> adds a separate operation to select the latest stable release and refuses downgrades. <code>NodeCheck</code> supplies probe code for the Node pin and any required executables.</dd>
+    <dt><a href={recipes + 'usermanager'}>Limit developer memory</a></dt>
+    <dd><code>usermanager.MemoryLimits(cfg, highMiB, maxMiB)</code> sets limits on the developer’s <code>user-UID.slice</code> on cgroup v2. It follows the user manager setup. The plan shows both values. Set a positive throttle threshold and pass zero for the maximum to leave it alone. A hard maximum lets the kernel kill processes in the slice, and apply refuses one at or below current usage. The settings persist across reboots.</dd>
+    <dd>If one of your components already enables linger, call <code>usermanager.Enable(cfg, "linger")</code> in it with the existing script name to keep its ID. Otherwise register <code>usermanager.Component</code>.</dd>
+    <dt><a href={recipes + 't3code'}>Run T3 Code as a user service</a></dt>
+    <dd><code>t3code.CLI()</code> installs a checksum-verified standalone <a href="https://t3.codes/docs/cli">T3 Code</a> release for the developer on amd64 when <code>~/.local/bin/t3</code> is absent. <code>t3code.Service(cfg, "editor", unit)</code> adds the CLI, seeds your reviewed user unit, starts it on <code>127.0.0.1:3773</code> and publishes a <code>t3code/update</code> operation. Its probe checks the unit, the loopback listener and that an anonymous request stays unauthenticated.</dd>
+    <dd>Setup refuses LAN access, T3 Connect and a second T3-installed service. Run the update from outside T3 Code, since it can restart the service. Reach the editor through an <a href="/docs/daily-use/#preview">SSH tunnel</a>. See the <a href={docs('recipes.md#t3-code-user-service')}>service recipe</a> before changing the unit.</dd>
     <dt><a href={recipes + 'systemd'}>Verify units and check services</a></dt>
     <dd>Place <code>systemd.VerifyTimer</code> after the two owned unit files as in the <a href="#apply">webapp example</a>. For a running service, <code>systemd.Service</code> checks that it’s active. A nonzero port also requires HTTP 200 from <code>/healthz</code> on loopback.</dd>
     <dd><code>systemd.Backup</code> checks the timer, the service result and the age of <code>/var/lib/NAME/success</code>. Have the job update that file only after verifying the backup. Both health checks run as root during status. Test <a href="/docs/recovery/#backups">restoring your data</a> separately.</dd>

@@ -72,17 +72,18 @@ ${buildCustom('discourse-root')}`} />
     <li>Keep <code>docker.rootless = true</code>. The built-ins install the mapping helpers. The developer needs a writable runtime directory, a working user bus and at least 65,536 subordinate UIDs and GIDs each. Resolve shortages in <code>/etc/subuid</code> and <code>/etc/subgid</code> manually.</li>
     <li>dv needs Python 3.11 or later at <code>/usr/bin/python3</code> and Linux exclusive rename support. Setup and updates require the verified Workbench mise 2026.12.6 launcher. Check this before upgrading mise. Keep the Node seed and review <a href={docs('recipes.md#dv-and-mise')}>allowed mise configuration</a> if you have other tools.</li>
   </ul>
-  <p>Record the built binary’s SHA-256 locally. Use <code>shasum -a 256 discourse-root</code> on macOS or <code>sha256sum discourse-root</code> on Linux. Transfer the binary and reviewed configuration to a private staging directory on the guest. Replace the example address first.</p>
+  <p>Record the built binary’s SHA-256 locally. Use <code>shasum -a 256 discourse-root</code> on macOS or <code>sha256sum discourse-root</code> on Linux. Transfer the binary, the reviewed configuration and the <a href="/docs/extend/#install">custom installer</a> to a private staging directory on the guest. Replace the example address first.</p>
   <Snippet label="Local · examples/discourse" copyLabel="Copy Discourse transfer commands" code={`ssh root@203.0.113.10 'mkdir -m 0700 /root/discourse-build' &&
-scp discourse-root config.toml root@203.0.113.10:/root/discourse-build/`} />
-  <p>As root, run <code>sha256sum /root/discourse-build/discourse-root</code> and compare the full result with your local digest. Stop on any difference. Review the staged TOML again.</p>
+scp discourse-root config.toml ../../packaging/install-custom.sh root@203.0.113.10:/root/discourse-build/`} />
+  <p>As root, compare the staged installer with your checkout and review the staged TOML again.</p>
   <aside><strong>Check both destinations first.</strong> All builds share <code>/etc/pipal-root</code> and <code>/var/lib/pipal-root</code>. Stop if either destination file already exists, even as a dangling link. Use an existing configuration only after deliberately reviewing and selecting it. Keep the files and parent directories root-owned and free of group and world write permissions.</aside>
-  <p>On a fresh guest with both paths free, install the verified binary and configuration. These steps leave the stock launcher alone.</p>
+  <p>On a fresh guest with both paths free, set <code>digest</code> to your local SHA-256 and install the binary and configuration. The installer refuses the binary if its bytes differ. These steps leave the stock launcher alone.</p>
   <Snippet label="Guest · root · fresh install" copyLabel="Copy first Discourse installation commands" code={`cd /root/discourse-build &&
-test ! -e /usr/local/bin/discourse-root && test ! -L /usr/local/bin/discourse-root &&
+digest=PASTE_THE_LOCAL_SHA256 &&
 test ! -e /etc/pipal-root/config.toml && test ! -L /etc/pipal-root/config.toml &&
-install -o root -g root -m 0755 discourse-root /usr/local/bin/discourse-root &&
+bash ./install-custom.sh discourse-root "$digest" < ./discourse-root &&
 install -D -o root -g root -m 0644 config.toml /etc/pipal-root/config.toml`} />
+  <p>Later builds go through the same installer, which keeps the previous binary. See <a href="/docs/extend/#update">update or roll back the binary</a>.</p>
 
   <h2 id="plan">Review the six rows</h2>
   <Snippet label="Guest · root" copyLabel="Copy Discourse inspection commands" code={`discourse-root version

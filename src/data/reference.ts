@@ -74,6 +74,7 @@ export const options = [
 
 export const files = [
   ['/usr/local/bin/pipal-root', 'The installer links this command to /opt/pipal-root/current/bin/pipal-root.'],
+  ['/usr/local/bin/NAME', 'A custom build from install-custom.sh, with one NAME.previous backup and a .NAME.pipal-root.sha256 receipt.'],
   ['/etc/pipal-root/config.toml', 'The default configuration. Root creates it with mode 0644.'],
   ['/etc/pipal-root-machine', 'Owner-provisioned claim for a bound custom build. Stock Root needs no claim.'],
   ['/etc/pipal-root/secrets/NAME', 'One root-owned file per secret, mode 0600.'],
@@ -88,7 +89,7 @@ export const exitCodes = [
   ['1', 'A check failed, inspection stopped, access was refused, confirmation was declined or a change failed. Read the diagnostic and check the log if Root printed a path.'],
   ['2', 'Check the arguments, configuration or input. For a named secret, verify the name and input length.'],
   ['3', 'The platform is unsupported or a command that writes to the host cannot find systemd as PID 1.'],
-  ['4', 'Another apply, confirmed upgrade or operation holds the lock. Wait for it to finish before trying again.'],
-  ['10', 'With --exit-code, plan found pending work or status found an item needing attention.'],
+  ['4', 'Another apply, confirmed upgrade, operation or custom install holds the lock. Wait for it to finish before trying again.'],
+  ['10', 'With --exit-code, plan found pending work or status found an item needing attention, including a previous failure.'],
   ['124', 'A dispatched operation timed out or was canceled.'],
 ]

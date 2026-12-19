@@ -48,7 +48,7 @@ systemctl --failed`} />
       <dt><code>waiting</code></dt>
       <dd>A prerequisite needs a separate step. Check the reason even on exit 0. Once the prerequisite is in place, inspect the new plan before approving changes.</dd>
       <dt><code>attention</code></dt>
-      <dd>A script check may be unavailable or unhealthy, or the last attempt may have failed or stopped early. Investigate before repeating the operation. A successful <a href="/docs/reference/#run">named run</a> clears the earlier failed attempt.</dd>
+      <dd>A script check may be unavailable or unhealthy, or the last attempt may have failed or stopped early. Investigate before repeating the operation. A successful <a href="/docs/reference/#run">named run</a> clears the earlier failed attempt. A row marked <a href="/docs/reference/#history"><code>history only</code></a> has no current problem, only a recorded failure.</dd>
     </dl>
     <h3>Is the host healthy?</h3>
     <p>

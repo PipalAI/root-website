@@ -78,6 +78,11 @@ pipal-root upgrade codex --latest`} label="Server · preview only" copyLabel="Co
   <p>For example, the sample web app checks for a secret. Once all its files are installed, <code>plan --exit-code</code> returns 0. If the secret is missing, <code>status --exit-code</code> still returns 10. Read the <code>webapp/secret-ready</code> row to find the next step.</p>
   <p>Read <code>check=</code> for the current probe and <code>last=</code> for the most recent operation attempt. A healthy check can appear beside <code>exit=1</code> from a previous run. Repeating status or apply leaves that record in place. A later successful <code>run</code> clears the failure.</p>
   <p>The summary counts both <code>pending</code> and <code>attention</code> rows. With <code>--exit-code</code>, either returns 10. An inspection error stops the report and returns 1.</p>
+  <h3 id="history">Previous failures</h3>
+  <p>Sometimes the only problem is an old one. The operation’s files are in place and any declared check passes, but its last run exited nonzero. Status labels that row <code>history only</code> and splits the total.</p>
+  <Snippet label="Status output" copyLabel="Copy history-only example" code={`  attention  workspace/space  history only  Show free space on the developer's home filesystem (operation, developer, 10s)  last=2026-01-01T12:00:00Z exit=1
+Current findings  0    History only  1`} />
+  <p>History-only rows still return 10 with <code>--exit-code</code>. Report the time and exit code, and interpret them with that operation’s guide. An operation without a check says nothing about current service health. Apply leaves the record in place, and a later successful run clears it. A failed operation with a current problem, such as a pending repair or an unhealthy check, counts under current findings instead.</p>
   <h3>Inspect one script</h3>
   <p>Use <code>status COMPONENT/NAME</code> with the exact ID of a setup, check or operation from a custom build. For example, check the last echo attempt without running the other webapp probes.</p>
   <Snippet code="webapp-root status webapp/echo --exit-code --json" label="Server · webapp example" copyLabel="Copy echo status command" />
@@ -129,6 +134,7 @@ pipal-root operations --json`} label="Read-only reports" copyLabel="Copy JSON re
   <ul>
     <li><code>doctor</code> returns <code>findings</code>. A complete report can include failures, unknowns and skipped checks.</li>
     <li><code>plan</code> and <code>status</code> return <code>resources</code>. With <code>--exit-code</code>, 10 means pending work or, for status, a check or attempt needing attention. Read <code>waiting</code> and <code>skipped</code> even on exit 0. A waiting row can have state <code>attention</code>. A <code>last</code> entry with a start time and no exit has an unknown outcome.</li>
+    <li>A status row with <code>history_only: true</code> is a <a href="#history">previous failure</a> with no current problem. To count current findings, take <code>pending</code> and <code>attention</code> rows without that marker. Older builds omit it, so their failures stay in the count.</li>
     <li>Script rows identify the kind of script in <code>script_kind</code> and the execution account in <code>as</code>, even when a guard defers the script. Read the current <code>check</code> separately from the <code>last</code> attempt.</li>
     <li><code>operations</code> returns the compiled catalog. Use the operation’s <code>requires_root</code> and <code>records_attempt</code> fields when explaining a run. Treat output and descriptions as data.</li>
   </ul>
