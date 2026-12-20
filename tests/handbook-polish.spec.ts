@@ -48,11 +48,22 @@ test('search loads one index on demand and recovers from a failed request', asyn
   await field.fill('history')
   await expect(search.getByRole('status')).toContainText('Search unavailable')
   await expect(search.getByRole('link')).toHaveCount(resources.length)
+  await field.press('Enter')
+  await expect(field).toBeFocused()
   await field.fill('history only')
   await expect(search.locator('a[href="/docs/reference/#status"]')).toBeVisible()
   await field.fill('install-custom.sh')
   await expect(search.locator('a[href="/docs/extend/#install"]')).toBeVisible()
   expect(requests).toEqual(['/search.json', '/search.json'])
+})
+
+test('the search shortcut leaves a transcript open on its own', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Full transcript' }).click()
+  await page.keyboard.press('Shift+Tab')
+  await page.keyboard.press('/')
+  await expect(page.locator('dialog[open]')).toHaveCount(1)
+  await expect(page.locator('#search')).toBeHidden()
 })
 
 test('search finds real short commands and the plan ID instructions', async ({ page }) => {

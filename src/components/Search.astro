@@ -39,7 +39,8 @@ import { resources } from '../data/site'
   document.querySelectorAll('[data-search]').forEach(el => el.addEventListener('click', display))
   document.addEventListener('keydown', event => {
     if (event.key !== '/' || event.metaKey || event.ctrlKey || event.altKey) return
-    if ((event.target as Element).closest('input,textarea,select,[contenteditable],dialog[open]')) return
+    if ((event.target as Element).closest('input,textarea,select,[contenteditable]')) return
+    if (document.querySelector('dialog[open]')) return
     event.preventDefault()
     display()
   })
@@ -47,7 +48,11 @@ import { resources } from '../data/site'
     if (event.target === dialog || (event.target as Element).closest('a')) dialog.close()
   })
   dialog.addEventListener('keydown', event => {
-    if (event.key === 'Enter' && event.target === field) results.querySelector('a')?.click()
+    if (event.key === 'Enter' && event.target === field) {
+      // A failed search leaves the guide directory visible.
+      if (index || !field.value.trim()) results.querySelector('a')?.click()
+      return
+    }
     if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return
     event.preventDefault()
     const links = Array.from(results.querySelectorAll('a'))
