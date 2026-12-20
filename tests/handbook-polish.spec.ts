@@ -3,19 +3,18 @@ import { resources } from '../src/data/site'
 
 test('search matches plan ID spellings and ranks phrases above separate terms', async ({ page }) => {
   // Control the indexed text so ranking does not depend on guide copy or keywords.
-  await page.route(/\/docs\/[^/]+\/$/, route => route.fulfill({
-    contentType: 'text/html',
-    body: new URL(route.request().url()).pathname === '/docs/reference/' ? `
-      <article data-guide>
-        <h2 id="separate">Plan and ID</h2><p>Choose a plan and note its ID.</p>
-        <h2 id="identifier">Another plan</h2><p>The identifier and provider appear here.</p>
-        <h2 id="inside">Unrelated ID</h2><p>Read the explanation.</p>
-        <h2 id="space">Spaced example</h2><p>Check the Plan ID.</p>
-        <h2 id="underscore">Report example</h2><p>Read <code>plan_id</code>.</p>
-        <h2 id="hyphen">Hyphenated example</h2><p>Find <code>plan-id</code>.</p>
-        <h2 id="letter">Single letter</h2><p>Use the label i.</p>
-      </article>` : '',
-  }))
+  const section = (id: string, heading: string, body: string, literals: string[] = []) => ({
+    href: '/docs/reference/#' + id, guide: 'CLI and configuration', heading, body, keywords: [id], literals,
+  })
+  await page.route('/search.json', route => route.fulfill({ json: [
+    section('separate', 'Plan and ID', 'Choose a plan and note its ID.'),
+    section('identifier', 'Another plan', 'The identifier and provider appear here.'),
+    section('inside', 'Unrelated ID', 'Read the explanation.'),
+    section('space', 'Spaced example', 'Check the Plan ID.'),
+    section('underscore', 'Report example', 'Read plan_id.', ['plan_id']),
+    section('hyphen', 'Hyphenated example', 'Find plan-id.', ['plan-id']),
+    section('letter', 'Single letter', 'Use the label i.'),
+  ] }))
 
   await page.goto('/docs/')
   await page.keyboard.press('/')
@@ -33,6 +32,27 @@ test('search matches plan ID spellings and ranks phrases above separate terms', 
   await field.fill('i')
   await expect(search.getByRole('status')).toHaveText('1 section')
   await expect(results).toHaveAttribute('href', '/docs/reference/#letter')
+})
+
+test('search loads one index on demand and recovers from a failed request', async ({ page }) => {
+  const requests: string[] = []
+  page.on('request', request => {
+    if (request.resourceType() === 'fetch') requests.push(new URL(request.url()).pathname)
+  })
+  await page.route('/search.json', route => route.fulfill({ status: 503 }), { times: 1 })
+  await page.goto('/')
+  await page.keyboard.press('/')
+  const search = page.getByRole('dialog', { name: 'Search documentation' })
+  const field = search.getByRole('searchbox')
+  expect(requests).toEqual([])
+  await field.fill('history')
+  await expect(search.getByRole('status')).toContainText('Search unavailable')
+  await expect(search.getByRole('link')).toHaveCount(resources.length)
+  await field.fill('history only')
+  await expect(search.locator('a[href="/docs/reference/#status"]')).toBeVisible()
+  await field.fill('install-custom.sh')
+  await expect(search.locator('a[href="/docs/extend/#install"]')).toBeVisible()
+  expect(requests).toEqual(['/search.json', '/search.json'])
 })
 
 test('search finds real short commands and the plan ID instructions', async ({ page }) => {

@@ -11,7 +11,7 @@
 
 export interface Point { x: number; y: number }
 
-export interface GrowOptions {
+interface GrowOptions {
   /** Any integer. Change it to grow a different root system. */
   seed: number;
   /** The point every root starts from. */
@@ -33,39 +33,26 @@ export interface GrowOptions {
   /** Length of one step of growth. */
   step: number;
   /** How strongly a root keeps its heading. */
-  momentum?: number;
+  momentum: number;
   /** A steady downward pull. */
-  gravity?: number;
+  gravity: number;
   /** Width of a root at its tip. */
   tipWidth: number;
   /** Width of the thickest root. */
   maxWidth: number;
-  /** Side roots shorter than this are removed. */
-  minTwig?: number;
 }
 
-export interface Root {
+interface Root {
   /** The outline of the root, as path data. Fill it. */
   d: string;
   /** The middle line of the root, from its base to its tip. */
   line: Point[];
   /** Width at the base. */
   width: number;
-  /** Length along the middle line. */
-  length: number;
-  /** Distance from the foot to the base of this root, along the roots. */
-  from: number;
-}
-
-export interface RootSystem {
-  /** Thickest first. */
-  roots: Root[];
-  /** The farthest distance any tip lies from the foot, along the roots. */
-  span: number;
 }
 
 /** A small seeded random number generator (mulberry32). */
-export function seeded(seed: number): () => number {
+function seeded(seed: number): () => number {
   let state = seed | 0;
   return () => {
     state = (state + 0x6d2b79f5) | 0;
@@ -112,10 +99,7 @@ function scatter(options: GrowOptions, random: () => number): Point[] {
   return points;
 }
 
-const fixed = (value: number) => {
-  const text = value.toFixed(1);
-  return text.endsWith('.0') ? text.slice(0, -2) : text;
-};
+const round = (value: number) => Number(value.toFixed(1));
 
 /** Path data for a tapered outline around a middle line. */
 function outline(line: Point[], widths: number[]): string {
@@ -137,77 +121,64 @@ function outline(line: Point[], widths: number[]): string {
     left.push({ x: cx - dy * half, y: cy + dx * half });
     right.push({ x: cx + dy * half, y: cy - dx * half });
   }
-  const ring = [line[0], ...left, ...right.reverse()];
-  let d = `M${fixed(ring[0].x)} ${fixed(ring[0].y)}`;
-  let x = Number(fixed(ring[0].x));
-  let y = Number(fixed(ring[0].y));
+  let x = round(line[0].x);
+  let y = round(line[0].y);
+  let d = `M${x} ${y}`;
   // Relative line commands keep the markup small. Round as we go so errors do not add up.
-  for (const point of ring.slice(1)) {
-    const dx = fixed(Number(fixed(point.x)) - x);
-    const dy = fixed(Number(fixed(point.y)) - y);
-    if (dx === '0' && dy === '0') continue;
-    d += `l${dx}${dy.startsWith('-') ? '' : ' '}${dy}`;
-    x = Number(fixed(point.x));
-    y = Number(fixed(point.y));
+  for (const point of left.concat(right.reverse())) {
+    const nextX = round(point.x);
+    const nextY = round(point.y);
+    const dx = round(nextX - x);
+    const dy = round(nextY - y);
+    if (dx === 0 && dy === 0) continue;
+    d += `l${dx}${dy < 0 ? '' : ' '}${dy}`;
+    x = nextX;
+    y = nextY;
   }
   return d + 'Z';
 }
 
-export function growRoots(options: GrowOptions): RootSystem {
-  const { foot, seeds, reach, arrive, step, tipWidth, maxWidth } = options;
-  const momentum = options.momentum ?? 0.6;
-  const gravity = options.gravity ?? 0;
-  const minTwig = options.minTwig ?? step * 2.5;
-  const random = seeded(options.seed);
-  const targets = scatter(options, random);
-  const alive = targets.map(() => true);
+export function growRoots(options: GrowOptions): Root[] {
+  const { foot, seeds, reach, arrive, step, momentum, gravity, tipWidth, maxWidth } = options;
+  const minTwig = step * 2.5;
+  let targets = scatter(options, seeded(options.seed)).map(point => ({
+    ...point, nearest: -1, distanceSquared: reach * reach,
+  }));
 
   // The tree, as parallel arrays. A parent always comes before its children.
   const xs: number[] = [];
   const ys: number[] = [];
   const parents: number[] = [];
   const kids: number[][] = [];
-  const cells = new Map<number, number[]>();
-  const key = (x: number, y: number) => Math.floor(x / reach) * 8192 + Math.floor(y / reach);
   const add = (x: number, y: number, parent: number) => {
     const index = xs.length;
     xs.push(x); ys.push(y); parents.push(parent); kids.push([]);
     if (parent >= 0) kids[parent].push(index);
-    const bucket = cells.get(key(x, y));
-    if (bucket) bucket.push(index); else cells.set(key(x, y), [index]);
-    return index;
-  };
-  const nearest = (x: number, y: number, within: number) => {
-    let best = -1;
-    let bestDistance = within;
-    const cx = Math.floor(x / reach);
-    const cy = Math.floor(y / reach);
-    for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) {
-      for (const index of cells.get((cx + dx) * 8192 + cy + dy) ?? []) {
-        const distance = Math.hypot(xs[index] - x, ys[index] - y);
-        if (distance < bestDistance) { bestDistance = distance; best = index; }
+    // Nodes stay put until smoothing, so only a new node can become a closer match.
+    for (const target of targets) {
+      const distanceSquared = (target.x - x) ** 2 + (target.y - y) ** 2;
+      if (distanceSquared < target.distanceSquared) {
+        target.nearest = index;
+        target.distanceSquared = distanceSquared;
       }
     }
-    return best;
+    return index;
   };
 
   const root = add(foot.x, foot.y, -1);
-  const seedCount = { value: 1 };
   for (const chain of seeds) {
     let previous = root;
     for (const point of chain) previous = add(point.x, point.y, previous);
   }
-  seedCount.value = xs.length;
+  const seedCount = xs.length;
 
   for (let round = 0; round < 900; round++) {
     const pulls = new Map<number, [number, number, number]>();
-    for (let t = 0; t < targets.length; t++) {
-      if (!alive[t]) continue;
-      const node = nearest(targets[t].x, targets[t].y, reach);
+    for (const { x, y, nearest: node, distanceSquared } of targets) {
       if (node < 0) continue;
-      const dx = targets[t].x - xs[node];
-      const dy = targets[t].y - ys[node];
-      const distance = Math.hypot(dx, dy) || 1;
+      const dx = x - xs[node];
+      const dy = y - ys[node];
+      const distance = Math.sqrt(distanceSquared) || 1;
       const pull = pulls.get(node) ?? [0, 0, 0];
       pull[0] += dx / distance; pull[1] += dy / distance; pull[2]++;
       pulls.set(node, pull);
@@ -235,10 +206,8 @@ export function growRoots(options: GrowOptions): RootSystem {
       add(x, y, node);
       grew++;
     }
-    for (let t = 0; t < targets.length; t++) {
-      if (alive[t] && nearest(targets[t].x, targets[t].y, arrive) >= 0) alive[t] = false;
-    }
     if (!grew) break;
+    targets = targets.filter(target => target.distanceSquared >= arrive * arrive);
   }
 
   // Remove short side roots. They read as burrs.
@@ -252,7 +221,7 @@ export function growRoots(options: GrowOptions): RootSystem {
       if (removed[i]) continue;
       reachBelow[parents[i]] = Math.max(reachBelow[parents[i]], reachBelow[i] + segment(i));
     }
-    for (let i = seedCount.value; i < count; i++) {
+    for (let i = seedCount; i < count; i++) {
       if (removed[i] || removed[parents[i]]) { removed[i] = true; continue; }
       const siblings = kids[parents[i]].filter(kid => !removed[kid]);
       if (siblings.length > 1 && reachBelow[i] + segment(i) < minTwig) {
@@ -261,7 +230,7 @@ export function growRoots(options: GrowOptions): RootSystem {
       }
     }
   }
-  const living = (index: number) => kids[index].filter(kid => !removed[kid]);
+  const living = kids.map(children => children.filter(kid => !removed[kid]));
 
   // Ease the corners. Each point moves toward the midpoint of its parent and its main child.
   const tips = new Float64Array(count);
@@ -269,7 +238,7 @@ export function growRoots(options: GrowOptions): RootSystem {
     tips.fill(0); reachBelow.fill(0);
     for (let i = count - 1; i >= 0; i--) {
       if (removed[i]) continue;
-      if (!living(i).length) tips[i] = 1;
+      if (!living[i].length) tips[i] = 1;
       if (parents[i] >= 0) {
         tips[parents[i]] += tips[i];
         reachBelow[parents[i]] = Math.max(reachBelow[parents[i]], reachBelow[i] + segment(i));
@@ -279,7 +248,7 @@ export function growRoots(options: GrowOptions): RootSystem {
   measure();
   const main = (index: number) => {
     let best = -1;
-    for (const kid of living(index)) {
+    for (const kid of living[index]) {
       if (best < 0 || tips[kid] > tips[best] || (tips[kid] === tips[best] && reachBelow[kid] > reachBelow[best])) best = kid;
     }
     return best;
@@ -287,33 +256,28 @@ export function growRoots(options: GrowOptions): RootSystem {
   for (let pass = 0; pass < 3; pass++) {
     const nextX = xs.slice();
     const nextY = ys.slice();
-    for (let i = seedCount.value; i < count; i++) {
+    for (let i = seedCount; i < count; i++) {
       if (removed[i]) continue;
       const child = main(i);
       if (child < 0) continue;
       nextX[i] = xs[i] * 0.5 + xs[parents[i]] * 0.25 + xs[child] * 0.25;
       nextY[i] = ys[i] * 0.5 + ys[parents[i]] * 0.25 + ys[child] * 0.25;
     }
-    for (let i = seedCount.value; i < count; i++) { xs[i] = nextX[i]; ys[i] = nextY[i]; }
+    for (let i = seedCount; i < count; i++) { xs[i] = nextX[i]; ys[i] = nextY[i]; }
   }
   measure();
 
   // Thickness. The busiest root gets the full width, and every root thins toward its tip.
-  const busiest = Math.max(1, ...living(root).map(kid => tips[kid]));
+  const busiest = Math.max(1, ...living[root].map(kid => tips[kid]));
   const power = busiest > 1 ? Math.log(maxWidth / tipWidth) / Math.log(busiest) : 0;
   const widthAt = (index: number) => {
     const base = Math.min(maxWidth, tipWidth * Math.pow(Math.max(1, tips[index]), power));
     return base * Math.min(1, 0.4 + reachBelow[index] / (step * 5));
   };
 
-  // Distance from the foot, along the roots.
-  const travelled = new Float64Array(count);
-  for (let i = 1; i < count; i++) if (!removed[i]) travelled[i] = travelled[parents[i]] + segment(i);
-
   // Cut the tree into roots. Each one follows its main child to a tip.
   const roots: Root[] = [];
-  let span = 0;
-  const starts: [number, number][] = living(root).map(kid => [kid, root]);
+  const starts: [number, number][] = living[root].map(kid => [kid, root]);
   while (starts.length) {
     const [first, from] = starts.pop()!;
     const chain = [from, first];
@@ -321,18 +285,14 @@ export function growRoots(options: GrowOptions): RootSystem {
     for (;;) {
       const next = main(node);
       if (next < 0) break;
-      for (const kid of living(node)) if (kid !== next) starts.push([kid, node]);
+      for (const kid of living[node]) if (kid !== next) starts.push([kid, node]);
       chain.push(next);
       node = next;
     }
     const line = chain.map(index => ({ x: xs[index], y: ys[index] }));
     const widths = chain.map(widthAt);
     widths[0] = widths[1];
-    let length = 0;
-    for (let i = 1; i < line.length; i++) length += Math.hypot(line[i].x - line[i - 1].x, line[i].y - line[i - 1].y);
-    span = Math.max(span, travelled[node]);
-    roots.push({ d: outline(line, widths), line, width: widths[0], length, from: travelled[from] });
+    roots.push({ d: outline(line, widths), line, width: widths[0] });
   }
-  roots.sort((a, b) => b.width - a.width);
-  return { roots, span };
+  return roots.sort((a, b) => b.width - a.width);
 }

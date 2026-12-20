@@ -1,8 +1,4 @@
-<a class="brand" href="/" aria-label="Pipal Root home">
-  <img class="light" src="/mark-light.svg" alt="" width="40" height="40" />
-  <img class="dark" src="/mark.svg" alt="" width="40" height="40" />
-  Pipal Root
-</a>
+<a class="brand" href="/" aria-label="Pipal Root home">Pipal Root</a>
 <style>
   .brand {
     display: inline-flex;
@@ -15,10 +11,15 @@
     letter-spacing: -.022em;
     white-space: nowrap;
   }
-  .dark, :global([data-theme=dark]) .light { display: none; }
-  :global([data-theme=dark]) .dark { display: block; }
+  .brand::before {
+    content: '';
+    width: 40px;
+    aspect-ratio: 1;
+    background: url('/mark-light.svg') center / 100% 100% no-repeat;
+  }
+  :global([data-theme=dark]) .brand::before { background-image: url('/mark.svg'); }
   @media (max-width: 48rem) {
     .brand { font-size: 1.45rem; gap: .4rem; }
-    .brand img { width: 2.1rem; height: auto; }
+    .brand::before { width: 2.1rem; }
   }
 </style>

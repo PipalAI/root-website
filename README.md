@@ -19,7 +19,7 @@ The [guide index](src/pages/docs/index.astro) groups ten guides by task. Each gu
 - [Inside the engine](src/pages/docs/architecture.astro) and [Build on Root](src/pages/docs/extend.astro) trace a resource, validate a custom Go build offline and introduce maintenance recipes for Git, mise and systemd.
 - [Recipes for Discourse](src/pages/docs/recipes.astro) combines the systemd user manager, rootless Docker and dv recipes in a separate Go build.
 
-Use the magnifying glass or press `/` to search. The first query loads the guide HTML from the same site. [Search.astro](src/components/Search.astro) builds an index in memory and keeps search terms in the browser. Each section begins with an `h2` whose ID matches the guide contents. Keep the index links and [guide list](src/data/site.ts) current when adding sections.
+Use the magnifying glass or press `/` to search. Astro [builds a search index](src/pages/search.json.ts) from the rendered guides. [Search.astro](src/components/Search.astro) fetches it once on the first query and keeps search terms in the browser. Each section begins with an `h2` whose ID matches the guide contents. Keep the index links and [guide list](src/data/site.ts) current when adding sections.
 
 ## Local development
 
@@ -65,7 +65,7 @@ Astro defaults to `https://root.pipalai.org` for canonical links and social meta
 
 ## Keeping the site in sync
 
-The site builds independently of the Go repository. The current handbook follows [PipalAI/root at 6f81fb8](https://github.com/PipalAI/root/tree/6f81fb8124445a792dc73a2568011955a255338c). The command and local checkout directory are still named `pipal-root`.
+The site builds independently of the Go repository. The current handbook follows [PipalAI/root at 2451eb5](https://github.com/PipalAI/root/tree/2451eb544fee227f9d80adbe5e1833a689c9460e). The command and local checkout directory are still named `pipal-root`.
 
 - Update `src/data/site.ts` and `src/data/guide.ts` with the release version and the setup steps in the project README.
 - Check the prompts and illustrative replies in `src/data/agents.ts` against the [operator skill](https://github.com/PipalAI/root/blob/main/.agents/skills/pipal-root/SKILL.md) and [private starter](https://github.com/PipalAI/root/tree/main/examples/personal). Keep live inspections from the public checkout read-only. The Codex example uses the versions in `src/data/cli/upgrade-codex.txt`.
@@ -74,4 +74,15 @@ The site builds independently of the Go repository. The current handbook follows
 - `src/data/cli/upgrade-codex.txt` is a separate preview captured with `testsupport.Run` on a fake amd64 Workbench host with Codex enabled and the older launcher from [the upgrade test](https://github.com/PipalAI/root/blob/main/internal/cli/upgrade_test.go). It targets the compiled pin. No command runs on a visitor’s machine.
 - Check custom build commands against `examples/webapp` and `examples/discourse`. The filename and the command embedded with `-ldflags` must agree. Review the [recipe contract](https://github.com/PipalAI/root/blob/main/docs/recipes.md) and guest results before changing setup or recovery claims.
 - The marks, app icon, favicon and social card in `public/` come from the [Root identity kit](https://github.com/PipalAI/root/tree/main/branding). The leaf paths, veins, soil texture and seeded root generator follow [PipalAI/website](https://github.com/PipalAI/website/tree/2b2b5ac66376a11709add5736876267d50209cf2). The single server in `Server.astro` appears in both the hero and the session illustration. `MachineTree.astro` and `Handbook.astro` share the Pipal leaf paths.
-- Fraunces, Literata, Inter and JetBrains Mono are served locally through Fontsource. Their packages include the SIL Open Font License.
+
+### Fonts
+
+The [local variable fonts](src/fonts/) contain printable ASCII and the punctuation used in the English guides. Other characters use system fallbacks. Each file comes from the matching `@fontsource-variable/<family>` package at 5.3.0 under the [SIL Open Font License](public/fonts-LICENSE.txt).
+
+To refresh a font, set `font` to the original `files/*.woff2` with the same filename. Expand the Unicode list if the site adds new characters. Only this maintenance step uses FontTools.
+
+```sh
+uvx --from 'fonttools[woff]==4.69.1' pyftsubset "$font" \
+  --unicodes='U+0020-007E,U+00A0,U+00B7,U+00D7,U+2010-2026' \
+  --layout-features+=tnum --flavor=woff2 --output-file="src/fonts/$(basename "$font")"
+```

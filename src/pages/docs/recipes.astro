@@ -80,6 +80,7 @@ scp discourse-root config.toml ../../packaging/install-custom.sh root@203.0.113.
   <p>On a fresh guest with both paths free, set <code>digest</code> to your local SHA-256 and install the binary and configuration. The installer refuses the binary if its bytes differ. These steps leave the stock launcher alone.</p>
   <Snippet label="Guest · root · fresh install" copyLabel="Copy first Discourse installation commands" code={`cd /root/discourse-build &&
 digest=PASTE_THE_LOCAL_SHA256 &&
+test ! -e /usr/local/bin/discourse-root && test ! -L /usr/local/bin/discourse-root &&
 test ! -e /etc/pipal-root/config.toml && test ! -L /etc/pipal-root/config.toml &&
 bash ./install-custom.sh discourse-root "$digest" < ./discourse-root &&
 install -D -o root -g root -m 0644 config.toml /etc/pipal-root/config.toml`} />

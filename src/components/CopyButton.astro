@@ -1,8 +1,8 @@
 ---
 import Icon from './Icon.astro'
 
-interface Props { target: string; label?: string; text?: string }
-const { target, label = 'Copy to clipboard', text } = Astro.props
+interface Props { target?: string; label?: string; text?: string }
+const { target = '', label = 'Copy to clipboard', text } = Astro.props
 ---
 <span class="copy-control js-only">
   <button type="button" data-copy-target={target} aria-label={label} title={label}>
@@ -19,7 +19,8 @@ const { target, label = 'Copy to clipboard', text } = Astro.props
     const label = button.title
     let timer = 0
     button.addEventListener('click', async () => {
-      const source = document.getElementById(button.dataset.copyTarget!)
+      const id = button.dataset.copyTarget
+      const source = id ? document.getElementById(id) : button.closest('figure')?.querySelector('code')
       try {
         if (!source?.textContent) throw new Error('No text to copy')
         await navigator.clipboard.writeText(source.textContent)

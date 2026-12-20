@@ -16,7 +16,7 @@ const components = [
     description: 'Root can install Docker with the system daemon disabled. If your user service still needs setup, finish it in a developer login. Lingering lets your services outlive a logout.' },
 ]
 const point = ({x,y}: Point) => ({ x: (x-40)*2, y: (y-66.4)*2-6 })
-const {roots} = growRoots({
+const roots = growRoots({
   seed: 24, foot: point(rootLines.foot),
   seeds: [rootLines.left.map(point), rootLines.tap.map(point), rootLines.right.map(point)],
   box: { left: -365, right: 365, top: 0, bottom: 179 },

@@ -16,8 +16,9 @@ test('the homepage opens the handbook and every guide is listed', async ({ page 
   await expect(page.locator('h2#interrupted')).toBeInViewport()
 })
 
-test('all internal links resolve, headings match the contents and guides fit the screen', async ({ page }) => {
+test('all internal links resolve, headings match the contents and search index, and guides fit the screen', async ({ page, request }) => {
   const paths = ['/', '/docs/', '/404.html', ...resources.map(r => r.href)]
+  const sections: string[] = []
   const failures: string[] = []
   const links = new Map<string, string[]>()
   const ids = new Map<string, Set<string>>()
@@ -48,11 +49,14 @@ test('all internal links resolve, headings match the contents and guides fit the
     expect(data.overflow, path).toBeLessThanOrEqual(0)
     expect(data.allIds, path).toEqual([...new Set(data.allIds)])
     expect(data.toc, path).toEqual(data.headings)
+    sections.push(...data.headings.map(hash => path + hash))
     if (path !== '/404.html' && path !== '/docs/' && path !== '/') expect(data.headings.length).toBeGreaterThan(0)
     // Cloudflare redirects /404.html to /404, so fragment links use the final URL.
     ids.set(finalPath, new Set(data.allIds))
     links.set(path, data.hrefs)
   }
+  const index: { href: string }[] = await (await request.get('/search.json')).json()
+  expect(index.map(entry => entry.href)).toEqual(sections)
   for (const [from, hrefs] of links) {
     for (const href of hrefs) {
       const [path, fragment] = href.split('#')
@@ -167,6 +171,10 @@ test('the homepage links to a separate recipe build with a matching command name
   await expect(build).toContainText('-o discourse-root')
   await expect(build).toContainText('-X github.com/PipalAI/root/internal/paths.Command=discourse-root')
   await expect(page.locator('[data-guide]')).toContainText('discourse-root run discourse-dev/update-dv')
+  const install = page.locator('figure').filter({ hasText: 'bash ./install-custom.sh discourse-root' })
+  for (const path of ['/usr/local/bin/discourse-root', '/etc/pipal-root/config.toml']) {
+    await expect(install).toContainText(`test ! -e ${path} && test ! -L ${path} &&`)
+  }
   await page.goto('/docs/extend/')
   for (const name of ['webapp-root', 'workspace-root']) {
     const example = page.locator('figure').filter({ hasText: `-o ${name}` })

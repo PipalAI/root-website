@@ -3,7 +3,7 @@ import Icon from './Icon.astro'
 import CopyButton from './CopyButton.astro'
 
 interface Props { code: string; label?: string; id?: string; copyLabel?: string }
-const { code, label = 'Terminal', id = 'snippet-' + crypto.randomUUID(), copyLabel = 'Copy ' + label } = Astro.props
+const { code, label = 'Terminal', id, copyLabel = 'Copy ' + label } = Astro.props
 ---
 <figure class="snippet">
   <figcaption>

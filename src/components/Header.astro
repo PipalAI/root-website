@@ -71,6 +71,7 @@ const links = [
   })
   matchMedia('(max-width: 70rem)').addEventListener('change', () => setMenu(false))
   function dismiss(event: Event) {
+    if (!docs.open && !nav.classList.contains('open')) return
     const target = event.target as Element
     if (target.closest('.hamburger')) return
     if (!nav.contains(target) || (event.type === 'click' && target.closest('a'))) setMenu(false)

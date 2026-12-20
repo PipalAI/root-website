@@ -25,4 +25,10 @@ const paths = {
 }
 const { name, size = 20, class: className } = Astro.props
 ---
-<svg class={className} width={size} height={size} viewBox="0 0 24 24" fill={name === 'github' ? 'currentColor' : 'none'} stroke={name === 'github' ? 'none' : 'currentColor'} stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={paths[name]} /></svg>
+<svg class:list={[className, { filled: name === 'github' }]} width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
+  <path d={paths[name]} />
+</svg>
+<style>
+  svg { fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+  .filled { fill: currentColor; stroke: none; }
+</style>

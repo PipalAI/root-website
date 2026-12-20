@@ -14,49 +14,21 @@ import { resources } from '../data/site'
   </div>
 </dialog>
 <script>
-  import { resources } from '../data/site'
+  import type { Entry } from '../pages/search.json'
   const dialog = document.querySelector<HTMLDialogElement>('#search')!
   const field = dialog.querySelector('input')!
   const results = dialog.querySelector<HTMLDivElement>('.results')!
   const message = dialog.querySelector('p')!
   const initial = [...results.children]
-  type Entry = { guide: string; heading: string; body: string; href: string; keywords: string[]; literals: string[] }
-  let index: Promise<Entry[]> | undefined
-  let partial = false
+  let index: Promise<Entry[] | undefined> | undefined
 
-  // Only fetch guides after the first search. Index the actual section text,
-  // so static builds and the Astro dev server use exactly the same content.
   async function load() {
-    const pages = await Promise.all(resources.map(async ({href, label}) => {
-      try {
-        const response = await fetch(href)
-        if (!response.ok) throw new Error('Guide unavailable')
-        const doc = new DOMParser().parseFromString(await response.text(), 'text/html')
-        const entries: Entry[] = []
-        for (const node of doc.querySelectorAll('[data-guide] :is(h2,h3,p,li,pre,dt,dd,tr,aside)')) {
-          if (node.matches('h2[id]')) {
-            entries.push({ guide: label, href: href + '#' + node.id, heading: node.textContent!.trim(), body: '',
-              keywords: [node.id.replaceAll('-', ' ')], literals: [] })
-          } else if (entries.length && !node.parentElement?.closest('li,aside')) {
-            const section = entries[entries.length-1]
-            // Prefer definitions in the CLI tables over mentions in other guides.
-            for (const key of node.querySelectorAll('dt code, th[scope=row] code')) {
-              section.keywords.push(key.textContent!.toLowerCase())
-            }
-            for (const code of node.querySelectorAll('code:not(pre code)')) section.literals.push(code.textContent!.trim())
-            const text = node.matches('tr')
-              ? Array.from(node.children, cell => Array.from(cell.childNodes, part => part.textContent).join(' ')).join(' ')
-              : node.textContent!
-            section.body += ' ' + text.replace(/\s+/g, ' ').trim()
-          }
-        }
-        return entries
-      } catch {
-        partial = true
-        return []
-      }
-    }))
-    return pages.flat()
+    try {
+      const response = await fetch('/search.json')
+      if (response.ok) return await response.json() as Entry[]
+    } catch {}
+    // A transient network error should not disable search for the rest of the visit.
+    index = undefined
   }
 
   function display() {
@@ -66,21 +38,20 @@ import { resources } from '../data/site'
   }
   document.querySelectorAll('[data-search]').forEach(el => el.addEventListener('click', display))
   document.addEventListener('keydown', event => {
-    const typing = (event.target as Element).closest('input,textarea,select,[contenteditable]')
-    if (!typing && event.key === '/' && !event.metaKey && !event.ctrlKey && !event.altKey && !document.querySelector('dialog[open]')) {
-      event.preventDefault()
-      display()
-    }
+    if (event.key !== '/' || event.metaKey || event.ctrlKey || event.altKey) return
+    if ((event.target as Element).closest('input,textarea,select,[contenteditable],dialog[open]')) return
+    event.preventDefault()
+    display()
   })
   dialog.addEventListener('click', event => {
     if (event.target === dialog || (event.target as Element).closest('a')) dialog.close()
   })
   dialog.addEventListener('keydown', event => {
-    const links = Array.from(results.querySelectorAll('a'))
-    const pos = links.indexOf(document.activeElement as HTMLAnchorElement)
-    if (event.key === 'Enter' && event.target === field) links[0]?.click()
+    if (event.key === 'Enter' && event.target === field) results.querySelector('a')?.click()
     if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return
     event.preventDefault()
+    const links = Array.from(results.querySelectorAll('a'))
+    const pos = links.indexOf(document.activeElement as HTMLAnchorElement)
     const next = pos + (event.key === 'ArrowDown' ? 1 : -1)
     if (next < 0 || next >= links.length) field.focus()
     else links[next].focus()
@@ -100,9 +71,13 @@ import { resources } from '../data/site'
     }
     message.textContent = 'Searching…'
     results.replaceChildren()
-    index ??= load()
-    const data = await index
+    const data = await (index ??= load())
     if (query !== field.value.trim().toLowerCase()) return
+    if (!data) {
+      message.textContent = 'Search unavailable. Try again or browse the guides.'
+      results.replaceChildren(...initial)
+      return
+    }
     // A hyphen or underscore between words works like a space. Keep leading
     // flag dashes and punctuation in setting names and script paths literal.
     const terms = query.split(/\s+|(?<=[\p{L}\p{N}])[-_]+(?=[\p{L}\p{N}])/u)
@@ -113,8 +88,7 @@ import { resources } from '../data/site'
     const exactField = new RegExp('^' + phraseText + '$', 'iu')
     const matches = data.flatMap(entry => {
       const fields = [entry.guide, entry.heading, entry.body, ...entry.keywords]
-      const full = fields.join(' ')
-      if (!termPatterns.every(term => term.test(full))) return []
+      if (!termPatterns.every(term => fields.some(text => term.test(text)))) return []
       const exact = fields.some(text => phrase.test(text))
       const score = (exactField.test(entry.heading) ? 100 : 0)
         + (entry.keywords.some(key => exactField.test(key)) ? 35 : 0)
@@ -126,8 +100,7 @@ import { resources } from '../data/site'
     }).sort((a,b) => Number(b.exact) - Number(a.exact) || b.score - a.score)
     message.textContent = matches.length ? matches.length + (matches.length === 1 ? ' section' : ' sections') :
       'No matching sections. Try a command or a setting.'
-    if (partial) message.textContent += ' Some guides could not be loaded.'
-    for (const item of matches) {
+    results.replaceChildren(...matches.map(item => {
       const link = document.createElement('a')
       link.href = item.href
       const page = document.createElement('small')
@@ -150,8 +123,8 @@ import { resources } from '../data/site'
         snippet.append(before + body.slice(start, offset), highlight, body.slice(offset + match[0].length, cut) + after)
       }
       link.append(page,title,snippet)
-      results.append(link)
-    }
+      return link
+    }))
     results.scrollTop = 0
   })
 </script>

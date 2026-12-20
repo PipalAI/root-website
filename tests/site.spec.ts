@@ -58,6 +58,7 @@ test('the guide contents jump to the checksum command and copy it', async ({ pag
   const heading = page.getByRole('heading', { name: /verify the checksum/i })
   await expect(heading).toBeVisible()
   await expect(heading).toBeInViewport({ ratio: 1 })
+  await expect(contents.locator('[aria-current=location]')).toHaveAttribute('href', '#verify-the-checksum')
 
   const checksum = page.getByRole('figure').filter({ hasText: 'sha256sum' })
   const copy = checksum.getByRole('button', { name: /copy/i })

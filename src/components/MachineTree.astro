@@ -9,7 +9,7 @@ import Server from './Server.astro'
 const spread = 835
 const depth = 231
 const soil = (p: Point) => ({ x: (p.x - 40) * 4.3, y: (p.y - 66.4) * 3 - 4 })
-const { roots } = growRoots({
+const roots = growRoots({
   seed: 19, foot: soil(rootLines.foot),
   seeds: [rootLines.left.map(soil), rootLines.tap.map(soil), rootLines.right.map(soil)],
   box: { left: -spread, right: spread, top: 5, bottom: depth },
@@ -18,8 +18,8 @@ const { roots } = growRoots({
   spacing: 17, reach: 110, arrive: 7, step: 6, momentum: .82,
   gravity: .05, tipWidth: 1.4, maxWidth: 8
 })
-const anchor = roots.flatMap(root => root.line).sort((a,b) =>
-  Math.hypot(a.x + 540, a.y - 116) - Math.hypot(b.x + 540, b.y - 116))[0]
+const distanceSquared = (p: Point) => (p.x + 540) ** 2 + (p.y - 116) ** 2
+const anchor = roots.flatMap(root => root.line).reduce((a, b) => distanceSquared(a) <= distanceSquared(b) ? a : b)
 ---
 <figure class="ground" id="diagram">
   <svg class="soil" width="100%" height="100%" aria-hidden="true">

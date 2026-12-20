@@ -57,11 +57,11 @@ const last = words.pop()
   toc.addEventListener('click', event => {
     if (narrow.matches && (event.target as Element).closest('a')) toc.open = false
   })
+  let tops: number[] = []
   let current = -1
   function markSection() {
-    const threshold = Math.max(130, window.innerHeight * .25)
-    const next = headings.findIndex(heading => heading.getBoundingClientRect().top > threshold)
-    const index = next < 0 ? headings.length - 1 : Math.max(0, next - 1)
+    const threshold = window.scrollY + Math.max(130, window.innerHeight * .25)
+    const index = Math.max(0, tops.findLastIndex(top => top <= threshold))
     if (index === current) return
     links[current]?.removeAttribute('aria-current')
     links[index].setAttribute('aria-current', 'location')
@@ -74,7 +74,11 @@ const last = words.pop()
       container.scrollTop += item.top - box.top - box.height / 2
     }
   }
-  markSection()
+  // Remeasure after reflow, including font loads and opening the mobile contents.
+  new ResizeObserver(() => {
+    tops = headings.map(heading => heading.getBoundingClientRect().top + window.scrollY)
+    markSection()
+  }).observe(document.querySelector('.guide')!)
   window.addEventListener('scroll', markSection, { passive: true })
   window.addEventListener('resize', markSection)
 </script>

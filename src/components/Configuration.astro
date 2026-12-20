@@ -81,6 +81,7 @@ const presets = [
   const developer = document.querySelector<HTMLInputElement>('#developer')!
   const message = document.getElementById('name-error')!
   const toml = document.getElementById('toml')!
+  const values = new Map(Array.from(toml.querySelectorAll<HTMLElement>('[data-key]'), token => [token.dataset.key!, token]))
   const download = document.querySelector<HTMLButtonElement>('#download')!
   const copy = document.querySelector<HTMLButtonElement>('[data-copy-target=toml]')!
   const toggles = Array.from(form.querySelectorAll<HTMLInputElement>('input[type=checkbox]'))
@@ -90,12 +91,17 @@ const presets = [
     const enabled = (toggle: HTMLInputElement) => toggle.defaultChecked && !omit.includes(toggle.name)
     button.addEventListener('click', () => {
       for (const toggle of toggles) toggle.checked = enabled(toggle)
-      render()
+      renderSwitches()
     })
     return { button, enabled }
   })
 
-  function updatePreset() {
+  function renderSwitches() {
+    for (const toggle of toggles) {
+      const token = values.get(toggle.name)!
+      const value = String(toggle.checked)
+      if (token.textContent !== value) token.textContent = value
+    }
     const match = presets.find(({ enabled }) => toggles.every(toggle => toggle.checked === enabled(toggle)))
     for (const preset of presets) preset.button.setAttribute('aria-pressed', String(preset === match))
     const count = toggles.filter(toggle => toggle.checked).length
@@ -103,21 +109,21 @@ const presets = [
     if (summary.textContent !== description) summary.textContent = description
   }
 
-  function render() {
-    updatePreset()
+  function renderName() {
     const name = developer.value
     const valid = name !== 'root' && /^[a-z_][a-z0-9_-]{0,31}$/.test(name)
+    values.get('developer')!.textContent = valid ? JSON.stringify(name) : '""'
+    if (message.hidden === valid) return
     message.hidden = valid
     developer.setAttribute('aria-invalid', String(!valid))
     developer.setCustomValidity(valid ? '' : message.textContent!)
     download.disabled = copy.disabled = !valid
-    for (const token of toml.querySelectorAll<HTMLElement>('[data-key]')) {
-      const control = form.elements.namedItem(token.dataset.key!)
-      if (!(control instanceof HTMLInputElement)) continue
-      token.textContent = control === developer ? (valid ? JSON.stringify(name) : '""') : String(control.checked)
-    }
   }
-  form.addEventListener('input', render)
+  function render() {
+    renderName()
+    renderSwitches()
+  }
+  form.addEventListener('input', event => event.target === developer ? renderName() : renderSwitches())
   form.addEventListener('submit', event => event.preventDefault())
   form.addEventListener('reset', () => requestAnimationFrame(render))
   window.addEventListener('pageshow', render)
